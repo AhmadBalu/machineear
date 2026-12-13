@@ -1,0 +1,440 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{xcolor}
+\usepackage{url}
+
+\newcommand{\model}[1]{\textsc{#1}}
+\input{results_macros}
+
+\title{MachineEar: Compact Convolutional Autoencoders and INT8
+Quantization for Noise-Robust Fan Anomaly Detection}
+
+\author{
+\small
+Ahmad Hakim (S23108524) · Ahmad Balubaid (S23108476) · Mohammad Fouad (S23108658) \\
+Mohammad Altazi (S23108283) · Faisal Alkhalili (S23108482) \\
+Group 3 · CS4085 Deep Learning · Fall 2026 · Effat College of Engineering \\
+Effat University, Jeddah, Saudi Arabia · Supervisor: Dr Naila Marir \\
+\footnotesize Code: \texttt{\href{https://github.com/vA7md/machineear}{github.com/vA7md/machineear}} · Video: \texttt{demo/machineear\_demo.mp4}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Unsupervised anomalous-sound detection lets a model learn a machine's healthy
+sound and flag deviations without fault recordings, but background noise can
+make a healthy machine look anomalous, and the acoustic model must run on cheap
+edge hardware. We study a single machine type, the DCASE 2026 Task 2
+\textsc{Fan}, and ask whether a compact convolutional autoencoder improves
+noise-robust detection over the published dense baseline, and whether 8-bit
+integer (INT8) post-training quantization preserves that improvement while
+reducing storage and CPU time. Under identical features, scoring and
+optimisation, we compare the 268k-parameter dense baseline \model{M0}, a
+45k-parameter depthwise-separable convolutional autoencoder \model{M1}, a
+44.9k-parameter dense capacity control \model{M0c}, and the INT8 export
+\model{M2}, on clean audio and real noise added at $+10$, $+5$, $0$ and
+$-5$~dB SNR. At 0~dB, \model{M1} changes pooled partial AUC by
+\HoneDiffPts{} points relative to \model{M0} (95\% CI \HoneCI) and by
+\HoneCDiff{} points relative to the capacity control, so H1 is
+\HoneVerdict. \model{M2} is \HtwoSizePct{}\% smaller than the FP32 export and
+shifts pAUC by \HTwoDiff{} points, while median single-patch CPU latency
+changes by \HtwoLatPct{}\%, so H2 is \HTwoVerdict. We report the full cost
+breakdown, including file bytes, MACs, latency and peak memory, and explain
+why the INT8 dividend at this model scale is mostly storage rather than time.
+\end{abstract}
+
+\section{Introduction}
+
+Industrial machines are usually healthy, so fault recordings are scarce and
+poorly labelled. Unsupervised anomalous-sound detection (ASD) instead trains a
+model on normal sound only and scores how badly a new clip is reconstructed or
+predicted; the DCASE Task 2 series has driven this formulation for eight years
+\citep{purohit2019mimii,nishida2026task2}. Two practical problems remain.
+First, the score is fragile under additive noise: the original MIMII fan
+baseline loses a large part of its area under the ROC curve when noise is
+added \citep{purohit2019mimii}, and noise robustness is the explicit theme of
+the 2026 edition \citep{nishida2026task2}. Second, the detector must be
+deployable on a gateway or sensor: a model whose weights do not fit in
+microcontroller flash, or whose inference is slower than the audio frame rate,
+is not a solution regardless of its AUC.
+
+This paper asks whether changing the \emph{inductive bias} of the
+reconstruction model, from dense layers over flattened patches to local
+depthwise-separable convolution, improves noise-robust detection on a fixed
+feature representation, and whether post-training INT8 quantization preserves
+that gain while cutting cost. We keep everything else fixed: the same 128-bin
+log-Mel features, the same 5-frame patches, the same reconstruction-MSE clip
+score, the same optimiser budget and the same train/validation/test split. The
+study is deliberately a controlled comparison, not a new architecture.
+
+\paragraph{Research question}
+Does a compact convolutional autoencoder improve noise-robust anomaly
+detection over the published dense autoencoder on the DCASE 2026 Fan data, and
+does INT8 quantization of the improved model retain the improvement while
+reducing model size and CPU inference time?
+
+\paragraph{Hypotheses}
+\begin{itemize}
+\item \textbf{H1 (quality).} At 0~dB added noise, \model{M1} improves pooled
+partial AUC (pAUC, max FPR 0.1) by at least 2 points over \model{M0}; support
+requires the lower bound of a paired 95\% bootstrap interval to reach
+$+0.02$, and the \model{M1}$-$\model{M0c} interval to stay above zero so that
+capacity alone cannot explain the result.
+\item \textbf{H2 (cost).} At the same condition, \model{M2} is at least 60\%
+smaller than the FP32 export of \model{M1} and at least 20\% faster in median
+CPU latency, while losing less than 1 pAUC point; support requires a byte
+ratio $\le 0.40$, a latency-ratio interval entirely $\le 0.80$, a
+\model{M2}$-$\model{M1} pAUC lower bound above $-0.01$, and \model{M2} still
+above \model{M0}.
+\end{itemize}
+
+\paragraph{Contributions}
+\begin{itemize}
+\item A head-to-head comparison of a dense and a depthwise-separable
+convolutional autoencoder under identical features, scoring and training
+budget, with a parameter-matched dense control (\model{M0c}, within 0.1\% of
+\model{M1}) that separates \emph{locality} from \emph{capacity}.
+\item A measured INT8 post-training quantization study of the selected
+checkpoint, including FP16 and dynamic-range INT8 exports, reporting file
+bytes, analytic MACs, single-patch and end-to-end CPU latency, and peak
+memory on named hardware.
+\item A negative-efficiency finding with a clear explanation: the compact
+model uses about twice the MACs of the dense baseline, and full INT8 cuts
+little latency at $\sim$45k parameters because fixed interpreter overhead
+dominates; we quantify the boundary at which quantization pays off.
+\end{itemize}
+
+\section{Related Work}
+
+\paragraph{Autoencoder-based anomalous sound detection.}
+The MIMII dataset established the learn-from-normal protocol and reported
+strong degradation under added noise \citep{purohit2019mimii}. The DCASE
+baseline autoencoder reconstructs log-Mel patches with a mirrored dense
+network, and later editions changed scoring rather than architecture:
+\citet{harada2023firstshot} improved a harmonic mean score from 55.99\% to
+59.03\% by changing the anomaly score while holding the autoencoder fixed.
+\citet{koizumi2019unsupervised} gave the statistical justification for such
+scores, deriving a Neyman--Pearson test from the reconstruction error
+distribution. The lesson for our design is methodological: architecture
+comparisons are only interpretable when the feature, score and decision rule
+are fixed, which we enforce.
+
+\paragraph{Compact architectures.}
+\citet{abbasi2021outernet} showed that acoustic autoencoders can be extremely
+small (as few as 686 parameters) by co-designing the network with the machine
+and sensor, but each design is tailored to one machine and noise condition, so
+it does not answer whether locality helps in general. The TinyML literature makes the deployment constraint concrete: flash and SRAM budgets of a microcontroller are measured in hundreds of kilobytes, so both parameter count and the serialization overhead of the runtime matter \citep{warden2019tinyml}. Depthwise-separable
+convolution \citep{chollet2017xception,howard2017mobilenets} separates spatial
+filtering from channel mixing and was introduced for image models; its
+transfer to a 5-frame patch of log-Mel audio, where one axis is time and the
+other frequency, is empirical, not guaranteed. We therefore test it directly
+against a dense model of matched capacity.
+
+\paragraph{Quantization.}
+Integer-only inference with affine quantization was formalised by
+\citet{jacob2018quantization}, and \citet{nagel2020adaptive} showed that
+post-training quantization quality depends strongly on weight rounding. Both
+papers target image networks with millions of parameters. For a 45k-parameter
+audio model, the open question is not only whether accuracy survives but
+whether the promised speed-up materialises, because operator and interpreter
+overheads do not shrink with the weights. We measure four export modes to
+separate the two effects.
+
+\paragraph{Gap.}
+Existing work either optimises an architecture without a capacity control,
+or reports quantization gains on large models. We are not aware of a study
+that (i) holds features, scoring and optimisation fixed, (ii) separates
+locality from capacity with a matched dense control, and (iii) reports
+measured CPU latency and bytes for INT8 at the $\sim$10\textsuperscript{4}
+parameter scale. That is the gap this paper fills, on one machine type and one
+public dataset.
+
+\section{Data}
+
+We use the \textsc{Fan} development set of DCASE 2026 Task 2
+\citep{nishida2026task2}, downloaded from Zenodo record 19336329 (CC BY-NC-SA
+4.0). It contains 1{,}200 ten-second recordings at 16~kHz: 1{,}000 training
+clips, all normal (990 source-domain and 10 target-domain), and 200 test clips
+split evenly into source/target $\times$ normal/anomaly. We use the near
+microphone (channel~0). Each clip yields 309 patches of five consecutive
+frames from a 128-bin log-Mel spectrogram ($n_{\text{fft}}=1024$,
+hop~512, Hann window, Slaney norm), identical to the DCASE baseline feature
+stack; a previous equivalence check reproduced the upstream features with
+zero absolute difference on six clips spanning all three fan speeds.
+
+The split is frozen at seed 11: 792 source-normal and 10 target-normal clips
+train the models, 198 held-out source-normal clips select the epoch and the
+alarm threshold, and the 200 test clips are scored once. A per-Mel-bin
+standardiser is fitted on training-normal frames only (251{,}026 frames).
+Because the release provides no session identifiers, the split is clip-level;
+this is a limitation, discussed in Section~\ref{sec:limits}.
+
+\paragraph{Added noise.}
+Noise robustness is tested by adding real fan recordings from the DCASE 2025
+supplemental noise pool (Zenodo record 15097779, archive MD5 verified), 100
+ten-second clips, at $+10$, $+5$, $0$ and $-5$~dB SNR relative to clip RMS.
+Each test clip draws one noise file and one circular offset (seed 11), reused
+at every SNR and for every model, so the noise realisation is never a
+confound. Mixtures are peak-normalised to avoid clipping.
+
+\begin{table}[t]
+\centering
+\caption{Dataset statistics. Test cells are 50 clips each; train contains
+normal clips only. pAUC/AUROC are computed on the 200-clip test set.}
+\label{tab:data}
+\begin{tabular}{lrr}
+\toprule
+ & Clips & Duration (h) \\
+\midrule
+Train (source normal) & 792 & 2.20 \\
+Train (target normal) & 10 & 0.03 \\
+Validation (source normal) & 198 & 0.55 \\
+Test (source normal / anomaly) & 50 / 50 & 0.28 \\
+Test (target normal / anomaly) & 50 / 50 & 0.28 \\
+\midrule
+Total & 1{,}200 & 3.33 \\
+Noise pool (added) & 100 & 0.28 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+
+All models are autoencoders that reconstruct a $(5,128)$ log-Mel patch and are
+trained with mean squared error. The clip score is the mean of the 309
+per-patch reconstruction MSEs, following the DCASE baseline.
+
+\paragraph{\model{M0}: published dense baseline.}
+The baseline flattens each patch to 640 values, applies four dense blocks of
+128 units (dense, batch normalisation, ReLU), a 8-unit bottleneck, four
+mirrored 128-unit blocks and a 640-unit output, giving 267{,}928 trainable
+parameters and 264k MACs per patch \citep{nishida2026task2}. We ported the
+upstream PyTorch implementation to Keras and verified the port: identical
+weights give a maximum forward-pass difference of $4.5\times10^{-8}$, the
+loss matches exactly, and 50 training steps agree to a relative $2\times
+10^{-4}$ in loss.
+
+\paragraph{\model{M0c}: capacity control.}
+To test whether any gain comes from locality rather than from simply using
+fewer parameters, we build the same dense autoencoder with a single 34-unit
+hidden block, which gives 44{,}932 trainable parameters, 0.07\% below
+\model{M1}. \model{M0c} shares \model{M1}'s bottleneck width and training
+budget.
+
+\paragraph{\model{M1}: depthwise-separable convolutional autoencoder.}
+\model{M1} keeps the patch as a $(5,128,1)$ image. Two 3$\times$3
+depthwise-separable convolutions with 16 channels and stride $(1,2)$ halve the
+frequency axis twice, followed by batch normalisation and ReLU; the result is
+flattened to a 8-unit latent vector, projected back to $5\times32\times16$,
+upsampled twice with nearest-neighbour interpolation and separable
+convolutions, and mapped to one channel by a $1\times1$ convolution. It has
+44{,}962 trainable parameters, 6$\times$ fewer than \model{M0}, but 533k
+MACs per patch, twice \model{M0}, because convolution runs on the full
+frequency resolution. This trade-off is measured, not assumed away.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=2.5mm,
+  box/.style={draw, rounded corners=1pt, minimum height=5.5mm, minimum width=15mm,
+              font=\scriptsize, align=center, fill=black!4},
+  enc/.style={box, fill=blue!10}, dec/.style={box, fill=orange!12},
+  arr/.style={-{Latex[length=1.4mm]}, line width=0.4pt}
+]
+\node[font=\scriptsize\bfseries] (t0) {\model{M0} / \model{M0c} (dense)};
+\node[box, below=1.2mm of t0] (a0) {flatten 640};
+\node[enc, below=of a0] (a1) {Dense 128$\times$4 (M0) / 34 (M0c)};
+\node[enc, below=of a1] (a2) {Dense 8};
+\node[dec, below=of a2] (a3) {Dense 128$\times$4 / 34};
+\node[dec, below=of a3] (a4) {Dense 640 $\to$ (5,128)};
+\foreach \i/\j in {t0/a0,a0/a1,a1/a2,a2/a3,a3/a4} \draw[arr] (\i) -- (\j);
+
+\node[font=\scriptsize\bfseries, right=22mm of t0] (t1) {\model{M1} (conv)};
+\node[box, below=1.2mm of t1] (b0) {(5,128,1) patch};
+\node[enc, below=of b0] (b1) {SepConv 16, s=(1,2)};
+\node[enc, below=of b1] (b2) {SepConv 16, s=(1,2)};
+\node[enc, below=of b2] (b3) {Dense 8};
+\node[dec, below=of b3] (b4) {Dense $5{\times}32{\times}16$};
+\node[dec, below=of b4] (b5) {Up + SepConv $\times$2};
+\node[dec, below=of b5] (b6) {Conv $1{\times}1$ $\to$ (5,128)};
+\foreach \i/\j in {t1/b0,b0/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/b6} \draw[arr] (\i) -- (\j);
+\end{tikzpicture}
+\caption{Reconstruction models. \model{M0} is the published dense baseline;
+\model{M0c} is the same network with one 34-unit block, matched to
+\model{M1}'s parameter count. \model{M1} replaces dense layers with
+depthwise-separable convolution and halves the frequency axis twice.
+\model{M2} is the INT8 export of \model{M1}, identical in topology.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{\model{M2}: INT8 post-training quantization.}
+\model{M2} is a full-integer TensorFlow Lite export of a trained \model{M1}:
+weights and activations are affine-quantized to INT8, the input patch is
+quantized with the calibrated scale, and the output is dequantized before the
+MSE score is computed. Calibration uses 256 training patches drawn once with a
+fixed seed and shared by every run. We also export FP32, FP16 and
+dynamic-range INT8 to ablate compression strength.
+
+\paragraph{Training and selection.}
+Models use Adam (learning rate $10^{-3}$, $\epsilon=10^{-8}$), batch size 256,
+at most 40 epochs, early stopping on validation reconstruction MSE (patience
+8, best weights restored), and seeds 11, 22 and 33. All runs execute on one
+CPU (Intel i7-10700K, 8 cores/16 threads, 8 intra-op threads, TensorFlow
+2.22, Keras 3.16, Windows 11); no GPU is used. The epoch budget was set from
+measured epoch cost after the pilot showed that a 100-epoch, five-seed plan
+would not fit the available CPU time. Validation is never used for test-time
+decisions beyond epoch and threshold selection.
+
+\paragraph{Metrics and statistics.}
+Quality is the standardised partial AUC at max FPR 0.1 (scikit-learn
+\texttt{max\_fpr}), pooled over both domains, plus AUROC pooled and per
+domain. At the 95th percentile of validation source-normal scores we also
+report recall and false-positive rate per domain. Intervals come from a
+two-level paired bootstrap (10{,}000 replicates): seeds are resampled, then
+clips within $(domain,label)$ strata, with the same clips used for both
+models. Latency is the median of 1{,}000 single-patch invocations per export
+across five fresh interpreters (50 warm-up calls each), one thread; end-to-end
+latency covers WAV decode, log-Mel, scaling, patch framing, quantization,
+inference and scoring.
+
+\section{Results and Discussion}
+\label{sec:results}
+
+\input{tables/table2_main}
+
+Table~\ref{tab:main} reports quality and cost for all models at the four
+conditions. \model{M1} reaches \MOnePZero{} pAUC at 0~dB against
+\MTwoPZero{} for \model{M2} and \MZeroPZero{} for \model{M0}. Figure~\ref{fig:snr} shows the noise sweep, and Figure~\ref{fig:tradeoff} places quality against measured latency.
+
+Two checks anchor the comparison. On clean audio the ported baseline reproduces the published Fan AUROC (source \MZeroSrcAUROC{} versus 0.6145, target \MZeroTgtAUROC{} versus 0.4694), and the overfit-one-batch test reaches the target loss, so \model{M0} is a fair reference. Noise then removes most of the signal: the source-domain AUROC of \model{M0} falls to \MZeroSrcPZero{} at 0~dB and its pooled pAUC to \MZeroPZero{}, close to chance. Any improvement at this condition is therefore a recovery of discriminability, not a threshold artefact.
+
+\input{tables/table3_quant}
+
+\paragraph{Ablation: capacity and compression strength.}
+Table~\ref{tab:capacity} and Table~\ref{tab:quant} separate the two
+mechanisms. \model{M0c} shares \model{M1}'s parameter count but keeps dense
+connectivity, so the \model{M1}$-$\model{M0c} interval in
+Table~\ref{tab:hyp} isolates locality. On the compression axis, full INT8
+shrinks the file far more than FP16 or dynamic-range INT8 but also moves
+accuracy most; we report all four exports rather than only the favourable one.
+
+\input{tables/table4_capacity}
+
+\begin{table}[t]
+\centering
+\caption{Hypothesis tests at 0~dB added noise. Differences are in pAUC
+points; intervals are 95\% two-level paired bootstrap over seeds and clips.}
+\label{tab:hyp}
+\begin{tabular}{lccc}
+\toprule
+Comparison & $\Delta$ pAUC & 95\% CI & Verdict \\
+\midrule
+\model{M1}$-$\model{M0} & \HoneDiff & [\HoneLo, \HoneHi] & \HoneVerdict \\
+\model{M1}$-$\model{M0c} & \HoneCDiff & [\HoneCLo, \HoneCHi] & --- \\
+\model{M2}$-$\model{M1} & \HTwoDiff & [\HTwoLo, \HTwoHi] & \HTwoVerdict \\
+\model{M2}$-$\model{M0} & \HTwoMDiff & [\HTwoMLo, \HTwoMHi] & --- \\
+\midrule
+\multicolumn{4}{l}{Size ratio \model{M2}/\model{M1} = \HTwoSizeRatio{} (target $\le 0.40$)} \\
+\multicolumn{4}{l}{Latency ratio (median) = \HTwoLatRatio, 95\% CI [\HTwoLatLo, \HTwoLatHi]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Error analysis.}
+Figure~\ref{fig:scores} shows score distributions by label at clean and 0~dB
+conditions, and Figure~\ref{fig:speed} breaks pAUC down by fan speed.
+\ErrorText{}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_training.pdf}
+\caption{Validation reconstruction MSE during training (mean over seeds,
+shaded range). Early stopping selects the minimum.}
+\label{fig:curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_pauc_snr.pdf}
+\caption{Pooled pAUC versus added-noise SNR. Error bars are standard
+deviations over training seeds.}
+\label{fig:snr}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_tradeoff.pdf}
+\caption{Detection quality against median single-patch CPU latency at 0~dB.
+A smaller model is not necessarily a cheaper one.}
+\label{fig:tradeoff}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_scores.pdf}
+\caption{Clip reconstruction scores for normal and anomalous test clips,
+clean and at 0~dB, for \model{M0} and \model{M1}.}
+\label{fig:scores}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig6_speed.pdf}
+\caption{pAUC by fan speed for \model{M0} and \model{M1}.}
+\label{fig:speed}
+\end{figure}
+
+\section{Conclusion and Future Work}
+\ConclusionText
+
+\section*{Limitations}
+\label{sec:limits}
+The study covers one machine type, one microphone channel and one dataset
+release; the split is clip-level because session identifiers are unavailable,
+so related recordings may cross splits and intervals may be optimistic. Noise
+is added synthetically from the previous challenge edition, not recorded with
+the same fan in a noisy room. The compact model was trained on a CPU-only
+budget of at most 40 epochs, which may under-train both models relative to the
+published baseline's 100 epochs. Finally, the INT8 latency result is specific
+to one CPU and one interpreter (TensorFlow Lite, one thread); a different
+runtime or device may move the crossover.
+
+\section*{Individual Contributions}
+\begin{itemize}
+\item \textbf{Ahmad Hakim} (S23108524): dataset verification, feature/split
+pipeline, noise extraction and mixture manifests.
+\item \textbf{Ahmad Balubaid} (S23108476): experiment design, training
+orchestration, statistical analysis and paper writing.
+\item \textbf{Mohammad Fouad} (S23108658): model implementations (\model{M0},
+\model{M0c}, \model{M1}) and the port-equivalence check.
+\item \textbf{Mohammad Altazi} (S23108283): TensorFlow Lite export,
+quantization calibration and CPU benchmarking harness.
+\item \textbf{Faisal Alkhalili} (S23108482): evaluation metrics, figures,
+error analysis, poster and presentation.
+\end{itemize}
+
+\section*{AI-Use Statement}
+AI tools were used to help structure the repository, draft and debug code, run
+literature verification, and edit the manuscript. All experiments, numbers,
+tables and figures in this paper were produced by the code in the repository
+and checked against its result files; no result, citation or dataset was
+invented. The team reviewed every AI-assisted text passage and is responsible
+for the content.
+
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,48 @@
+{
+  "experiment": "machineear-fan-2026",
+  "dataset": {
+    "dev_zenodo": "10.5281/zenodo.19336329",
+    "noise_zenodo": "10.5281/zenodo.15097779",
+    "noise_zip_md5": "61b6aae6d5ebb8cb937faa86741fbf47",
+    "split_seed": 11,
+    "snr_db": [10, 5, 0, -5]
+  },
+  "models": {
+    "M0": {"builder": "dense (128,128,128,128)", "trainable_params": 267928},
+    "M0c": {"builder": "dense (34,)", "trainable_params": 44932},
+    "M1": {"builder": "separable conv, 16 channels, 2 blocks", "trainable_params": 44962},
+    "M2": {"builder": "M1 full-INT8 TFLite", "trainable_params": 44962}
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "adam_epsilon": 1e-08,
+    "batch_size": 256,
+    "max_epochs": 40,
+    "early_stopping_patience": 8,
+    "seeds": [11, 22, 33],
+    "threads": 5,
+    "device": "CPU"
+  },
+  "quantization": {
+    "calibration_patches": 256,
+    "calibration_seed": 0,
+    "modes": ["fp32", "fp16", "dynamic", "int8"]
+  },
+  "evaluation": {
+    "metric": "pooled pAUC, max_fpr=0.1",
+    "threshold_percentile": 95,
+    "bootstrap_replicates": 10000,
+    "bootstrap_levels": ["seed", "clip within domain x label"],
+    "latency_calls": 1000,
+    "latency_sessions": 5
+  },
+  "hardware": {
+    "cpu": "Intel Core i7-10700K (8C/16T)",
+    "ram_gb": 48,
+    "os": "Windows 11",
+    "tensorflow": "2.22.0-rc1",
+    "keras": "3.16.0.dev",
+    "python": "3.14.3"
+  }
+}

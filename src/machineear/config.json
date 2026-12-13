@@ -1,0 +1,33 @@
+{
+  "audio": {"channel": 0, "sample_rate": 16000},
+  "mel": {
+    "n_mels": 128,
+    "n_fft": 1024,
+    "hop_length": 512,
+    "power": 2.0,
+    "fmin": 0.0,
+    "fmax": null,
+    "win_length": null,
+    "window": "hann",
+    "center": true,
+    "pad_mode": "constant",
+    "htk": false,
+    "norm": "slaney"
+  },
+  "log_floor": 2.220446049250313e-16,
+  "patch": {"frames": 5, "stride": 1},
+  "split": {
+    "mode": "provisional_clip",
+    "seed": 11,
+    "source_validation_fraction": 0.2,
+    "manifest": "split_provisional_clip.csv"
+  },
+  "scaler": {
+    "method": "per_mel_zscore",
+    "fit_split": "train",
+    "file": "scaler_provisional_clip.npz"
+  },
+  "noise": {"seed": 11, "snr_db": [10, 5, 0, -5]},
+  "training": {"optimizer": "Adam", "learning_rate": 0.001, "batch_size": 256, "seeds": [11, 22, 33, 44, 55]},
+  "evaluation": {"max_fpr": 0.1, "threshold_percentile": 95}
+}

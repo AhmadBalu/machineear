@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the project report."
+title: "MachineEar: Compact Convolutional Autoencoders and INT8 Quantization for Noise-Robust Fan Anomaly Detection"
+abstract: >-
+  Code, data manifests and results for a controlled comparison of a dense
+  autoencoder baseline, a depthwise-separable convolutional autoencoder, a
+  capacity-matched dense control, and a full-INT8 TensorFlow Lite export on
+  the DCASE 2026 Task 2 Fan data with added noise at +10, +5, 0 and -5 dB SNR.
+authors:
+  - family-names: Hakim
+    given-names: Ahmad
+  - family-names: Balubaid
+    given-names: Ahmad
+  - family-names: Fouad
+    given-names: Mohammad
+  - family-names: Altazi
+    given-names: Mohammad
+  - family-names: Alkhalili
+    given-names: Faisal
+year: 2026
+type: software
+license: MIT
+repository-code: "https://github.com/vA7md/machineear"
+keywords:
+  - anomalous sound detection
+  - autoencoder
+  - quantization
+  - DCASE
+  - edge inference

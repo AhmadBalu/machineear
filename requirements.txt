@@ -1,0 +1,13 @@
+# Developed and reported with these versions (CPU-only TensorFlow, Windows 11).
+tensorflow==2.22.0rc1
+keras>=3.11
+librosa==1.0.1
+numpy==2.4.6
+scipy>=1.13
+scikit-learn==1.8.0
+soundfile>=0.12
+pandas>=2.2
+matplotlib>=3.9
+psutil>=7.0
+pytest>=8.0
+python-pptx>=1.0

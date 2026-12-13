@@ -1,0 +1,29 @@
+# Data and caches (reproduce with scripts/00_prepare_data.py)
+data/
+*.npy
+*.npz
+!splits/*.npz
+
+# Trained weights (reproduce with scripts/01_train_all.py); exports are kept
+*.weights.h5
+results/raw/runs/*/best.weights.h5
+results_timing/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# LaTeX
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/build*.log
+
+# Office temp
+~$*

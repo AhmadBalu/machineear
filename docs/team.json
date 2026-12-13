@@ -1,0 +1,20 @@
+{
+  "course": "CS4085 Deep Learning",
+  "group": 3,
+  "title": "MachineEar: Compact Convolutional Autoencoders and INT8 Quantization for Noise-Robust Fan Anomaly Detection",
+  "short_title": "MachineEar",
+  "subtitle": "Noise-robust fan anomaly detection with tiny quantized autoencoders",
+  "members": [
+    {"name": "Ahmad Hakim", "id": "S23108524"},
+    {"name": "Ahmad Balubaid", "id": "S23108476"},
+    {"name": "Mohammad Fouad", "id": "S23108658"},
+    {"name": "Mohammad Altazi", "id": "S23108283"},
+    {"name": "Faisal Alkhalili", "id": "S23108482"}
+  ],
+  "supervisor": "Dr Naila Marir",
+  "institution": "Effat College of Engineering, Effat University",
+  "term": "Fall 2026",
+  "github": "https://github.com/vA7md/machineear",
+  "video": "demo/machineear_demo.mp4",
+  "track": "Technical Report"
+}

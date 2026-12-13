@@ -1,0 +1,31 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797163951.020013   47252 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\Damas\Desktop\MachineEar\submission\machineear\src\machineear\train.py", line 16, in <module>
+    import tensorflow as tf
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\__init__.py", line 49, in <module>
+    from tensorflow._api.v2 import __internal__
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\_api\v2\__internal__\__init__.py", line 8, in <module>
+    from tensorflow._api.v2.__internal__ import autograph
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\_api\v2\__internal__\autograph\__init__.py", line 8, in <module>
+    from tensorflow.python.autograph.core.ag_ctx import control_status_ctx # line: 34
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\python\autograph\core\ag_ctx.py", line 21, in <module>
+    from tensorflow.python.autograph.utils import ag_logging
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\python\autograph\utils\__init__.py", line 17, in <module>
+    from tensorflow.python.autograph.utils.context_managers import control_dependency_on_returns
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\python\autograph\utils\context_managers.py", line 19, in <module>
+    from tensorflow.python.framework import ops
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\python\framework\ops.py", line 28, in <module>
+    from absl import app
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\absl\app.py", line 32, in <module>
+    import pdb
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\pdb.py", line 87, in <module>
+    import asyncio
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\asyncio\__init__.py", line 45, in <module>
+    from .windows_events import *
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\asyncio\windows_events.py", line 8, in <module>
+    import _overlapped
+OSError: [WinError 10106] The requested service provider could not be loaded or initialized
