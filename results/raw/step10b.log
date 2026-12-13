@@ -1,0 +1,11 @@
++ python C:\Users\Damas\Desktop\MachineEar\submission\machineear\scripts\14_stage_paper_assets.py
++ pdflatex -interaction=nonstopmode main.tex
++ bibtex main
++ pdflatex -interaction=nonstopmode main.tex
++ pdflatex -interaction=nonstopmode main.tex
++ C:\Program Files\LibreOffice\program\soffice.exe --headless --convert-to pdf --outdir C:\Users\Damas\Desktop\MachineEar\submission\machineear\slides C:\Users\Damas\Desktop\MachineEar\submission\machineear\slides\slides.pptx
++ C:\Program Files\LibreOffice\program\soffice.exe --headless --convert-to pdf --outdir C:\Users\Damas\Desktop\MachineEar\submission\machineear\poster C:\Users\Damas\Desktop\MachineEar\submission\machineear\poster\poster.pptx
+Wrote C:\Users\Damas\Desktop\MachineEar\submission\machineear\dist\CS4085_Project_Group3_MachineEar.zip (19.7 MB)
+  1_Report.pdf: 0.3 MB
+  2_Slides.pdf: 0.7 MB
+  3_Poster.pdf: 0.8 MB
