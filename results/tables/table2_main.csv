@@ -1,0 +1,2 @@
+Model,Params (k),Size (MB),pAUC clean,pAUC 0 dB,AUROC 0 dB,F1 0 dB,Latency (ms),End-to-end (ms)
+M0 dense baseline,267.9,1.020,0.5405 ± 0.0009,0.4951 ± 0.0055,0.4552 ± 0.0083,—,—,—

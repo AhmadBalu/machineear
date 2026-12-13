@@ -1,0 +1,12 @@
+{
+  "h1": {
+    "vs_M0_0dB": null,
+    "vs_M0_clean": null,
+    "vs_M0c_0dB": null
+  },
+  "h2": {},
+  "verdicts": {
+    "H1_supported": false,
+    "H2_supported": false
+  }
+}

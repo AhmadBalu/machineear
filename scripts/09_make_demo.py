@@ -115,7 +115,7 @@ def main() -> None:
         "M1 detects anomalies from reconstruction error alone",
         "Same features and score for every model",
         f"Threshold = 95th percentile of validation normal scores = {threshold:.3f}",
-        "Code, results and paper: github.com/vA7md/machineear",
+        "Code, results and paper: github.com/AhmadBalu/machineear",
     ])
     for _ in range(45):
         path = FRAMES / f"f{len(order):04d}.png"

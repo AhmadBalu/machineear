@@ -20,7 +20,7 @@ authors:
 year: 2026
 type: software
 license: MIT
-repository-code: "https://github.com/vA7md/machineear"
+repository-code: "https://github.com/AhmadBalu/machineear"
 keywords:
   - anomalous sound detection
   - autoencoder

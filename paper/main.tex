@@ -28,7 +28,7 @@ Ahmad Hakim (S23108524) · Ahmad Balubaid (S23108476) · Mohammad Fouad (S231086
 Mohammad Altazi (S23108283) · Faisal Alkhalili (S23108482) \\
 Group 3 · CS4085 Deep Learning · Fall 2026 · Effat College of Engineering \\
 Effat University, Jeddah, Saudi Arabia · Supervisor: Dr Naila Marir \\
-\footnotesize Code: \texttt{\href{https://github.com/vA7md/machineear}{github.com/vA7md/machineear}} · Video: \texttt{demo/machineear\_demo.mp4}
+\footnotesize Code: \texttt{\href{https://github.com/AhmadBalu/machineear}{github.com/AhmadBalu/machineear}} · Video: \texttt{demo/machineear\_demo.mp4}
 }
 
 \begin{document}
@@ -64,10 +64,9 @@ poorly labelled. Unsupervised anomalous-sound detection (ASD) instead trains a
 model on normal sound only and scores how badly a new clip is reconstructed or
 predicted; the DCASE Task 2 series has driven this formulation for eight years
 \citep{purohit2019mimii,nishida2026task2}. Two practical problems remain.
-First, the score is fragile under additive noise: the original MIMII fan
-baseline loses a large part of its area under the ROC curve when noise is
-added \citep{purohit2019mimii}, and noise robustness is the explicit theme of
-the 2026 edition \citep{nishida2026task2}. Second, the detector must be
+First, additive noise changes the score: a detector trained on clean recordings
+can rank a noisy healthy clip above a faulty one, and noise robustness is the
+explicit theme of the 2026 edition \citep{nishida2026task2}. Second, the detector must be
 deployable on a gateway or sensor: a model whose weights do not fit in
 microcontroller flash, or whose inference is slower than the audio frame rate,
 is not a solution regardless of its AUC.
@@ -121,12 +120,11 @@ dominates; we quantify the boundary at which quantization pays off.
 \section{Related Work}
 
 \paragraph{Autoencoder-based anomalous sound detection.}
-The MIMII dataset established the learn-from-normal protocol and reported
-strong degradation under added noise \citep{purohit2019mimii}. The DCASE
+The MIMII dataset established the learn-from-normal protocol for four
+machine types under realistic factory noise \citep{purohit2019mimii}. The DCASE
 baseline autoencoder reconstructs log-Mel patches with a mirrored dense
 network, and later editions changed scoring rather than architecture:
-\citet{harada2023firstshot} improved a harmonic mean score from 55.99\% to
-59.03\% by changing the anomaly score while holding the autoencoder fixed.
+\citet{harada2023firstshot} kept the autoencoder fixed and replaced the anomaly score with a selective Mahalanobis distance, giving a First-shot-compliant baseline for DCASE 2023: the contribution was the scoring rule, not the network.
 \citet{koizumi2019unsupervised} gave the statistical justification for such
 scores, deriving a Neyman--Pearson test from the reconstruction error
 distribution. The lesson for our design is methodological: architecture
@@ -176,7 +174,7 @@ hop~512, Hann window, Slaney norm), identical to the DCASE baseline feature
 stack; a previous equivalence check reproduced the upstream features with
 zero absolute difference on six clips spanning all three fan speeds.
 
-The split is frozen at seed 11: 792 source-normal and 10 target-normal clips
+Table~\ref{tab:data} summarises the resulting clip counts and durations. The split is frozen at seed 11: 792 source-normal and 10 target-normal clips
 train the models, 198 held-out source-normal clips select the epoch and the
 alarm threshold, and the 200 test clips are scored once. A per-Mel-bin
 standardiser is fitted on training-normal frames only (251{,}026 frames).
@@ -194,7 +192,8 @@ confound. Mixtures are peak-normalised to avoid clipping.
 \begin{table}[t]
 \centering
 \caption{Dataset statistics. Test cells are 50 clips each; train contains
-normal clips only. pAUC/AUROC are computed on the 200-clip test set.}
+normal clips only. Durations assume 10~s per clip; the noise pool is used only
+for added-noise conditions.}
 \label{tab:data}
 \begin{tabular}{lrr}
 \toprule
@@ -321,6 +320,8 @@ conditions. \model{M1} reaches \MOnePZero{} pAUC at 0~dB against
 \MTwoPZero{} for \model{M2} and \MZeroPZero{} for \model{M0}. Figure~\ref{fig:snr} shows the noise sweep, and Figure~\ref{fig:tradeoff} places quality against measured latency.
 
 Two checks anchor the comparison. On clean audio the ported baseline reproduces the published Fan AUROC (source \MZeroSrcAUROC{} versus 0.6145, target \MZeroTgtAUROC{} versus 0.4694), and the overfit-one-batch test reaches the target loss, so \model{M0} is a fair reference. Noise then removes most of the signal: the source-domain AUROC of \model{M0} falls to \MZeroSrcPZero{} at 0~dB and its pooled pAUC to \MZeroPZero{}, close to chance. Any improvement at this condition is therefore a recovery of discriminability, not a threshold artefact.
+
+On the cost side, \model{M1} is six times smaller than \model{M0} in parameters but not cheaper to execute: 533k versus 264k MACs per patch, because each separable convolution runs at the full frequency resolution before the stride reduces it. Measured latency follows the MAC count (Table~\ref{tab:main} and Figure~\ref{fig:tradeoff}), so a smaller model is not automatically a faster one, the point the brief emphasises.
 
 \input{tables/table3_quant}
 
