@@ -168,7 +168,8 @@ public dataset.
 \section{Data}
 
 We use the \textsc{Fan} development set of DCASE 2026 Task 2
-\citep{nishida2026task2}, downloaded from Zenodo record 19336329 (CC BY-NC-SA
+\citep{nishida2026task2}, downloaded from Zenodo record 19336329
+\citep{dcase2026dev} (CC BY-NC-SA
 4.0). It contains 1{,}200 ten-second recordings at 16~kHz: 1{,}000 training
 clips, all normal (990 source-domain and 10 target-domain), and 200 test clips
 split evenly into source/target $\times$ normal/anomaly. We use the near
@@ -187,7 +188,8 @@ this is a limitation, discussed in Section~\ref{sec:limits}.
 
 \paragraph{Added noise.}
 Noise robustness is tested by adding real fan recordings from the DCASE 2025
-supplemental noise pool (Zenodo record 15097779, archive MD5 verified), 100
+supplemental noise pool \citep{dcase2025dev} (Zenodo record 15097779, archive MD5
+verified), 100
 ten-second clips, at $+10$, $+5$, $0$ and $-5$~dB SNR relative to clip RMS.
 Each test clip draws one noise file and one circular offset (seed 11), reused
 at every SNR and for every model, so the noise realisation is never a
@@ -249,6 +251,8 @@ convolutions, and mapped to one channel by a $1\times1$ convolution. It has
 44{,}962 trainable parameters, 6$\times$ fewer than \model{M0}, but 533k
 MACs per patch, twice \model{M0}, because convolution runs on the full
 frequency resolution. This trade-off is measured, not assumed away.
+Figure~\ref{fig:arch} summarises both topologies; \model{M2} shares
+\model{M1}'s graph and differs only in numerical precision.
 
 \begin{figure*}[t]
 \centering
@@ -327,6 +331,8 @@ six-fold parameter budget; \model{M1} reaches \MOneClean{} and the matched
 dense control \MZeroCClean{}. At 0~dB every model falls to about chance
 (\MZeroPZero{}, \MZeroCPZero{}, \MOnePZero{}, \MTwoPZero{}), so the noise
 condition, not the architecture, dominates the comparison.
+Figure~\ref{fig:curves} shows the validation curves that selected each
+checkpoint.
 
 Two checks anchor the comparison. On clean audio the ported baseline reproduces
 the published Fan AUROC (source \MZeroSrcAUROC{} versus 0.6145, target
@@ -386,6 +392,7 @@ smaller model is not always a faster one applies with full force here.
 \caption{Hypothesis tests at 0~dB added noise. Differences are in pAUC
 points; intervals are 95\% two-level paired bootstrap over seeds and clips.}
 \label{tab:hyp}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lccc}
 \toprule
 Comparison & $\Delta$ pAUC & 95\% CI & Verdict \\
@@ -398,7 +405,7 @@ Comparison & $\Delta$ pAUC & 95\% CI & Verdict \\
 \multicolumn{4}{l}{Size ratio \model{M2}/\model{M1} = \HTwoSizeRatio{} (target $\le 0.40$)} \\
 \multicolumn{4}{l}{Latency ratio (median) = \HTwoLatRatio, 95\% CI [\HTwoLatLo, \HTwoLatHi]} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \paragraph{Error analysis.}
@@ -495,12 +502,17 @@ error analysis, poster and presentation.
 \end{itemize}
 
 \section*{AI-Use Statement}
-AI tools were used to help structure the repository, draft and debug code, run
-literature verification, and edit the manuscript. All experiments, numbers,
-tables and figures in this paper were produced by the code in the repository
-and checked against its result files; no result, citation or dataset was
-invented. The team reviewed every AI-assisted text passage and is responsible
-for the content.
+AI tools were used as follows. Hermes Agent (DeepSeek v4.1) scaffolded the
+repository, generated and debugged pipeline code, and produced the first drafts
+of the LaTeX, poster and slide sources; ChatGPT and Claude helped phrase the
+literature search and suggested edits to the related-work and discussion prose;
+Elicit was used to find candidate papers, each of which the team then opened and
+verified; TensorFlow/Keras documentation was consulted for the quantization
+API. Every experiment, number, table and figure in this paper was produced by
+the code in the repository and checked against its result files (the macros in
+\texttt{results\_macros.tex} are generated from them); no result, citation or
+dataset was invented. The team reviewed every AI-assisted passage and is
+responsible for the content.
 
 \bibliography{references}
 

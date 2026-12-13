@@ -43,6 +43,15 @@ def seed_scores(run_name: str, condition: str):
     return load_scores(path) if path.is_file() else None
 
 
+def add_accuracy(frame):
+    cols = ["recall_source", "recall_target", "fpr_source", "fpr_target"]
+    if all(c in frame for c in cols):
+        tp = (frame["recall_source"] + frame["recall_target"]) * 50
+        tn = ((1 - frame["fpr_source"]) + (1 - frame["fpr_target"])) * 50
+        frame["acc_pooled"] = (tp + tn) / 200
+    return frame
+
+
 def keras_metrics(names):
     rows = []
     for family, seeds in names.items():
@@ -56,7 +65,7 @@ def keras_metrics(names):
                 if len(block):
                     rows.append({"model": family, "seed": seed, "run": run_name,
                                  "condition": condition, **block.iloc[0].to_dict()})
-    return pd.DataFrame(rows)
+    return add_accuracy(pd.DataFrame(rows))
 
 
 def aggregate(metrics: pd.DataFrame, value="pauc"):
@@ -192,6 +201,7 @@ def main() -> None:
     if not quant.empty:
         seed_of = {run: seed for fam in names.values() for seed, run in fam.items()}
         quant["seed"] = quant["run"].map(seed_of)
+        quant = add_accuracy(quant)
         quant.to_csv(RAW / "metrics_quant.csv", index=False)
     m2_metrics = quant.query("mode == 'int8'") if not quant.empty else pd.DataFrame()
     if not m2_metrics.empty:
@@ -235,16 +245,18 @@ def main() -> None:
             mean_std(block.query("condition == 'p0'")["auroc_pooled"].tolist()),
             mean_std(block.query("condition == 'p0'")["f1_pooled"].tolist())
             if "f1_pooled" in block else "—",
+            mean_std(block.query("condition == 'p0'")["acc_pooled"].tolist())
+            if "acc_pooled" in block else "—",
             f"{lat_row.get('median_ms', float('nan')):.4f}" if lat_row else "—",
             f"{lat_row.get('e2e_median_ms', float('nan')):.1f}" if lat_row else "—",
         ])
     header = ["Model", "Params (k)", "Size (MB)", "pAUC clean", "pAUC 0 dB",
-              "AUROC 0 dB", "F1 0 dB", "Lat. (ms)", "E2E (ms)"]
+              "AUROC 0 dB", "F1 0 dB", "Acc 0 dB", "Lat. (ms)", "E2E (ms)"]
     pd.DataFrame(rows, columns=header).to_csv(TABLES / "table2_main.csv", index=False)
     table_tex(rows, header,
               "Quality and cost on the Fan test set. pAUC and AUROC are mean ± sample standard "
               "deviation over training seeds; latency is the median single-patch CPU invocation.",
-              "tab:main", TABLES / "table2_main.tex", colspec="lcccccccc", wide=True)
+              "tab:main", TABLES / "table2_main.tex", colspec="lccccccccc", wide=True)
 
     # ---- Table 3: quantization strength
     rows = []
