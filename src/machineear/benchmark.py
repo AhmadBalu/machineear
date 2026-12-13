@@ -39,7 +39,7 @@ def invoke_ms(blob: bytes, patch: np.ndarray, *, sessions: int = 5,
         load_times.append((time.perf_counter() - start) * 1000)
         inp, out, integer = _quantizer(engine)
         scale, zero = inp["quantization"]
-        payload = patch[None] if patch.ndim == 4 else patch[None, ..., None]
+        payload = patch if patch.ndim == 4 else patch[None, ..., None]
         if integer:
             payload = np.clip(np.rint(payload / scale + zero), -128, 127).astype(np.int8)
         for _ in range(warmup):
@@ -84,6 +84,8 @@ def reconstruct_clip(blob: bytes, wav: Path, scaler: Path, engine=None) -> float
         value = engine.get_tensor(out["index"])[0]
         if integer:
             value = (value.astype(np.float32) - out_zero) * out_scale
+        if value.ndim == 3 and value.shape[-1] == 1:
+            value = value[..., 0]
         recon[i] = value
     return clip_score(patches, recon)
 
@@ -110,7 +112,7 @@ def peak_rss_mb(blob: bytes, patch: np.ndarray, calls: int = 300) -> dict:
     engine = _interpreter(blob)
     inp, out, integer = _quantizer(engine)
     scale, zero = inp["quantization"]
-    payload = patch[None] if patch.ndim == 4 else patch[None, ..., None]
+    payload = patch if patch.ndim == 4 else patch[None, ..., None]
     if integer:
         payload = np.clip(np.rint(payload / scale + zero), -128, 127).astype(np.int8)
     for _ in range(calls):

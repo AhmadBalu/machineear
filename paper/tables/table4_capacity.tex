@@ -1,12 +1,15 @@
 \begin{table}[t]
 \centering
-\caption{Placeholder.}
-\label{tab:table4capacity}
-\begin{tabular}{lc}
+\caption{Capacity control at 0 dB: locality versus parameter count.}
+\label{tab:capacity}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
 \toprule
-a & b \\
+Model & Params (k) & pAUC 0 dB & AUROC 0 dB \\
 \midrule
-1 & 2 \\
+M0 dense baseline & 267.9 & 0.4951 ± 0.0055 & 0.4552 ± 0.0083 \\
+M0c capacity control & 44.9 & 0.4961 ± 0.0067 & 0.4505 ± 0.0041 \\
+M1 conv AE (FP32) & 45.0 & 0.4918 ± 0.0127 & 0.4593 ± 0.0034 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}

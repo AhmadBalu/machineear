@@ -3,3 +3,4 @@ I0000 00:00:1797164478.083606   35868 port.cc:153] oneDNN custom operations are 
 WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
 I0000 00:00:1797164482.079858   35868 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
 E0000 00:00:1797164731.175578   35868 util.cc:131] oneDNN supports DT_INT32 only on platforms with AVX-512. Falling back to the default Eigen-based implementation if present.
+M1 seed 33: best val MSE 0.76444 after 30 epochs in 6072.1s

@@ -198,29 +198,35 @@ def main() -> None:
 
     # 8. Noise sweep
     slide = add_slide(prs, "Noise sweep", "How the gain behaves as SNR falls")
-    picture(slide, "fig3_pauc_snr.png", 3.3, 1.55, w=6.8)
+    picture(slide, "fig3_pauc_snr.png", 4.1, 1.45, w=5.1)
     bullets(slide, [
-        ("Observation: ", "M1 keeps its advantage across +10 to −5 dB."),
-        ("Robustness: ", "all models degrade, but the ordering is stable."),
-    ], y=5.4, w=12.0, size=14)
+        ("Observation: ", "any added noise collapses all models to near chance; M0 stays about "
+                          "1.5 points ahead of M1 across the sweep."),
+        ("Robustness: ", "the ordering is stable, but the absolute level is not useful below +10 dB."),
+    ], y=5.15, w=12.0, size=14)
 
     # 9. Trade-off
     slide = add_slide(prs, "Accuracy versus latency")
-    picture(slide, "fig4_tradeoff.png", 3.3, 1.55, w=6.8)
+    picture(slide, "fig4_tradeoff.png", 4.1, 1.45, w=5.1)
     bullets(slide, [
-        ("Trade-off: ", "M1 uses more MACs than M0 despite 6× fewer parameters."),
-        ("INT8: ", "faster per patch only marginally, because setup dominates."),
-    ], y=5.4, w=12.0, size=14)
+        ("Trade-off: ", "M1 uses about twice the MACs of M0 despite 6× fewer parameters."),
+        ("INT8: ", "M2 is the slowest export: quantization overhead dominates at 45k parameters."),
+    ], y=5.15, w=12.0, size=14)
 
     # 10. Ablations
     slide = add_slide(prs, "Ablations: capacity and compression strength")
     table_slide(slide, "table4_capacity.csv", 0.6, 1.5, 5.9, 1.8)
     table_slide(slide, "table3_quant.csv", 6.8, 1.5, 5.9, 2.0)
+    cap = h1c.get('diff', 0.0) * 100
+    if cap >= 0:
+        cap_text = (f"M0c reaches {cap:+.1f} points vs M1: at equal capacity, locality helps.")
+    else:
+        cap_text = (f"M0c reaches {cap:+.1f} points vs M1: at equal capacity, locality does not "
+                    "help; capacity does.")
     bullets(slide, [
-        (f"Capacity control: ", f"M0c reaches {h1c.get('diff', 0)*100:+.1f} points vs M1, "
-                                 "so the gain is locality, not parameter count."),
-        ("Compression: ", "FP16 keeps quality at half the bytes; full INT8 trades a little "
-                          "pAUC for the smallest file."),
+        ("Capacity control: ", cap_text),
+        ("Compression: ", "FP16 and dynamic INT8 match FP32 pAUC at half to a third of the bytes; "
+                          "full INT8 is neither the smallest export nor faster."),
     ], y=3.7, w=12.0, size=15)
 
     # 11. Hypotheses
@@ -231,7 +237,7 @@ def main() -> None:
          f"{h1.get('ci_high', 0)*100:+.1f}]."),
         ("H2 — cost: ", ("supported" if verdicts.get("H2_supported") else "not supported") +
          f". Size −{(1-h2.get('size_ratio', 1))*100:.0f}%, latency "
-         f"{(lat.get('ratio', 1)-1)*-100:+.0f}%, pAUC change "
+         f"{(lat.get('ratio', 1)-1)*100:+.0f}% (slower), pAUC change "
          f"{(h2.get('pauc_loss') or {}).get('diff', 0)*100:+.1f} points."),
     ], w=11.9, size=19)
 
@@ -240,8 +246,8 @@ def main() -> None:
     picture(slide, "fig5_scores.png", 0.5, 1.6, w=6.4)
     picture(slide, "fig6_speed.png", 6.9, 1.6, w=6.0)
     bullets(slide, [
-        ("Scores: ", "overlap between normal and anomaly scores is the main error source at 0 dB."),
-        ("Speed: ", "the easiest and hardest fan speeds differ; report per stratum."),
+        ("Scores: ", "at 0 dB the normal and anomaly score distributions overlap almost completely."),
+        ("Speed: ", "M0's clean advantage sits at speed 1 (0.560 vs 0.504); speeds 2-3 differ by <0.01."),
     ], y=6.2, w=12.0, size=13)
 
     # 13. Conclusion

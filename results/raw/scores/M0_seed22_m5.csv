@@ -2,7 +2,7 @@ clip_id,domain,label,speed,condition,score
 section_00_source_test_anomaly_0000_spd_1.wav,source,anomaly,1,m5,5.4307966232299805
 section_00_source_test_anomaly_0001_spd_3.wav,source,anomaly,3,m5,5.614152908325195
 section_00_source_test_anomaly_0002_spd_1.wav,source,anomaly,1,m5,5.341431617736816
-section_00_source_test_anomaly_0003_spd_2.wav,source,anomaly,2,m5,3.190272092819214
+section_00_source_test_anomaly_0003_spd_2.wav,source,anomaly,2,m5,3.1902718544006348
 section_00_source_test_anomaly_0004_spd_3.wav,source,anomaly,3,m5,25.95354461669922
 section_00_source_test_anomaly_0005_spd_3.wav,source,anomaly,3,m5,3.873270034790039
 section_00_source_test_anomaly_0006_spd_1.wav,source,anomaly,1,m5,26.52434730529785

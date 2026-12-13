@@ -1,0 +1,89 @@
+[16:31:14] waiting for 9 runs
+[16:31:14] 5/9 runs complete
+[16:33:14] 5/9 runs complete
+[16:35:14] 5/9 runs complete
+[16:37:14] 5/9 runs complete
+[16:39:14] 5/9 runs complete
+[16:41:14] 5/9 runs complete
+[16:43:14] 5/9 runs complete
+[16:45:14] 6/9 runs complete
+[16:47:14] 6/9 runs complete
+[16:49:14] 6/9 runs complete
+[16:51:14] 6/9 runs complete
+[16:53:14] 6/9 runs complete
+[16:55:14] 6/9 runs complete
+[16:57:14] 6/9 runs complete
+[16:59:14] 6/9 runs complete
+[17:01:14] 6/9 runs complete
+[17:03:14] 7/9 runs complete
+[17:05:14] 7/9 runs complete
+[17:07:14] 7/9 runs complete
+[17:09:14] 7/9 runs complete
+[17:11:14] 7/9 runs complete
+[17:13:14] 7/9 runs complete
+[17:15:14] 7/9 runs complete
+[17:17:14] 7/9 runs complete
+[17:19:14] 7/9 runs complete
+[17:21:14] 7/9 runs complete
+[17:23:14] 7/9 runs complete
+[17:25:14] training complete: 9/9 -> ['M0_seed11', 'M0_seed22', 'M0_seed33', 'M0c_seed11', 'M0c_seed22', 'M0c_seed33', 'M1_seed11', 'M1_seed22', 'M1_seed33']
+[17:25:14] start 02_evaluate.py
+[17:30:01] 02_evaluate.py exit 0 in 287.7s
+[17:30:01] start 03_export_quantize.py
+[17:31:14] 03_export_quantize.py exit 1 in 72.8s
+[17:31:14] s\tensorflow\lite\python\lite.py", line 1170, in _optimize_tflite_model
+    model = self._quantize(
+        model,
+    ...<6 lines>...
+        debug_options,
+    )
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\lite.py", line 769, in _quantize
+    calibrated = calibrate_quantize.calibrate(
+        self.representative_dataset.input_gen
+    )
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\convert_phase.py", line 215, in wrapper
+    raise error from None  # Re-throws the exception.
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\convert_phase.py", line 205, in wrapper
+    return func(*args, **kwargs)
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\optimize\calibrator.py", line 258, in calibrate
+    self._feed_tensors(dataset_gen, resize_input=True)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\optimize\calibrator.py", line 143, in _feed_tensors
+    self._calibrator.Prepare([list(s.shape) for s in input_array])
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: tensorflow/lite/kernels/depthwise_conv.cc:119 NumDimensions(input) != 4 (3 != 4)Node number 0 (DEPTHWISE_CONV_2D) failed to prepare.
+
+[17:31:14] start 04_benchmark.py
+[17:31:22] 04_benchmark.py exit 1 in 8.2s
+[17:31:22] ors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\interpreter.py:468: UserWarning:     Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in
+    TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Traceback (most recent call last):
+  File "C:\Users\Damas\Desktop\MachineEar\submission\machineear\scripts\04_benchmark.py", line 64, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Damas\Desktop\MachineEar\submission\machineear\scripts\04_benchmark.py", line 49, in main
+    latency = invoke_ms(blob, example, sessions=args.sessions, calls=args.calls)
+  File "C:\Users\Damas\Desktop\MachineEar\submission\machineear\src\machineear\benchmark.py", line 46, in invoke_ms
+    engine.set_tensor(inp["index"], payload)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\interpreter.py", line 790, in set_tensor
+    self._interpreter.SetTensor(tensor_index, value)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+ValueError: Cannot set tensor: Dimension mismatch. Got 5 but expected 4 for input 0.
+
+[17:31:22] start 05_analyze.py
+[17:34:56] 05_analyze.py exit 0 in 213.5s
+[17:34:56] start 06_figures.py
+[17:34:59] 06_figures.py exit 0 in 3.5s
+[17:34:59] start 06b_extra_figures.py
+[17:35:05] 06b_extra_figures.py exit 0 in 6.0s
+[17:35:05] start 11_make_experiments_doc.py
+[17:35:06] 11_make_experiments_doc.py exit 0 in 0.9s
+[17:35:06] pipeline finished

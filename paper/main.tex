@@ -28,7 +28,7 @@ Ahmad Hakim (S23108524) · Ahmad Balubaid (S23108476) · Mohammad Fouad (S231086
 Mohammad Altazi (S23108283) · Faisal Alkhalili (S23108482) \\
 Group 3 · CS4085 Deep Learning · Fall 2026 · Effat College of Engineering \\
 Effat University, Jeddah, Saudi Arabia · Supervisor: Dr Naila Marir \\
-\footnotesize Code: \texttt{\href{https://github.com/AhmadBalu/machineear}{github.com/AhmadBalu/machineear}} · Video: \texttt{demo/machineear\_demo.mp4}
+\footnotesize Code: \texttt{\href{https://github.com/AhmadBalu/machineear}{github.com/AhmadBalu/machineear}} · Video: \texttt{github.com/AhmadBalu/machineear/tree/main/demo}
 }
 
 \begin{document}
@@ -47,14 +47,17 @@ optimisation, we compare the 268k-parameter dense baseline \model{M0}, a
 45k-parameter depthwise-separable convolutional autoencoder \model{M1}, a
 44.9k-parameter dense capacity control \model{M0c}, and the INT8 export
 \model{M2}, on clean audio and real noise added at $+10$, $+5$, $0$ and
-$-5$~dB SNR. At 0~dB, \model{M1} changes pooled partial AUC by
-\HoneDiffPts{} points relative to \model{M0} (95\% CI \HoneCI) and by
-\HoneCDiff{} points relative to the capacity control, so H1 is
-\HoneVerdict. \model{M2} is \HtwoSizePct{}\% smaller than the FP32 export and
-shifts pAUC by \HTwoDiff{} points, while median single-patch CPU latency
-changes by \HtwoLatPct{}\%, so H2 is \HTwoVerdict. We report the full cost
-breakdown, including file bytes, MACs, latency and peak memory, and explain
-why the INT8 dividend at this model scale is mostly storage rather than time.
+$-5$~dB SNR. At 0~dB, \model{M1} changes pooled partial AUC by \HoneDiffPts{} points
+relative to \model{M0} (95\% CI \HoneCI) and by \HoneCDiff{} points
+relative to a parameter-matched dense control, so H1 is \HoneVerdict. On
+clean audio the compact model is \HoneCleanDiff{} points below \model{M0}
+(95\% CI \HoneCleanLo{} to \HoneCleanHi), and the control is statistically
+indistinguishable from it: at this scale, capacity rather than locality orders
+the models. \model{M2} is \HtwoSizePct{}\% smaller than the FP32 export and
+changes median single-patch CPU latency by \HtwoLatSlow{}\% (a slowdown), with a \HTwoDiff{}-point pAUC shift, so H2 is \HTwoVerdict. We
+report every cost component and conclude that, at 45k parameters, post-training
+quantization buys bytes rather than milliseconds.
+
 \end{abstract}
 
 \section{Introduction}
@@ -103,18 +106,19 @@ above \model{M0}.
 
 \paragraph{Contributions}
 \begin{itemize}
-\item A head-to-head comparison of a dense and a depthwise-separable
+\item A controlled head-to-head comparison of a dense and a depthwise-separable
 convolutional autoencoder under identical features, scoring and training
-budget, with a parameter-matched dense control (\model{M0c}, within 0.1\% of
-\model{M1}) that separates \emph{locality} from \emph{capacity}.
+budget, with a parameter-matched dense control that shows locality is neutral:
+the control and \model{M1} differ by \HoneCAbs{} points at 0~dB.
 \item A measured INT8 post-training quantization study of the selected
-checkpoint, including FP16 and dynamic-range INT8 exports, reporting file
-bytes, analytic MACs, single-patch and end-to-end CPU latency, and peak
-memory on named hardware.
-\item A negative-efficiency finding with a clear explanation: the compact
-model uses about twice the MACs of the dense baseline, and full INT8 cuts
-little latency at $\sim$45k parameters because fixed interpreter overhead
-dominates; we quantify the boundary at which quantization pays off.
+checkpoint, including FP16 and dynamic-range exports, with file bytes, analytic
+MACs, single-patch and end-to-end CPU latency, peak memory, and a paired
+bootstrap for the latency ratio.
+\item A quantified negative-efficiency result and its explanation: the compact
+model needs about twice the MACs of the dense baseline, and full INT8 shrinks
+the file by only \HtwoSizePct{}\% while making median latency
+\HtwoLatSlow{}\% worse, because fixed interpreter and quantization overhead
+dominates at $10^4$ parameters.
 \end{itemize}
 
 \section{Related Work}
@@ -195,6 +199,7 @@ confound. Mixtures are peak-normalised to avoid clipping.
 normal clips only. Durations assume 10~s per clip; the noise pool is used only
 for added-noise conditions.}
 \label{tab:data}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrr}
 \toprule
  & Clips & Duration (h) \\
@@ -208,7 +213,7 @@ Test (target normal / anomaly) & 50 / 50 & 0.28 \\
 Total & 1{,}200 & 3.33 \\
 Noise pool (added) & 100 & 0.28 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \section{Methodology}
@@ -245,8 +250,9 @@ convolutions, and mapped to one channel by a $1\times1$ convolution. It has
 MACs per patch, twice \model{M0}, because convolution runs on the full
 frequency resolution. This trade-off is measured, not assumed away.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
+\resizebox{0.62\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=2.5mm,
   box/.style={draw, rounded corners=1pt, minimum height=5.5mm, minimum width=15mm,
@@ -271,14 +277,14 @@ frequency resolution. This trade-off is measured, not assumed away.
 \node[dec, below=of b4] (b5) {Up + SepConv $\times$2};
 \node[dec, below=of b5] (b6) {Conv $1{\times}1$ $\to$ (5,128)};
 \foreach \i/\j in {t1/b0,b0/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/b6} \draw[arr] (\i) -- (\j);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{Reconstruction models. \model{M0} is the published dense baseline;
 \model{M0c} is the same network with one 34-unit block, matched to
 \model{M1}'s parameter count. \model{M1} replaces dense layers with
 depthwise-separable convolution and halves the frequency axis twice.
 \model{M2} is the INT8 export of \model{M1}, identical in topology.}
 \label{fig:arch}
-\end{figure}
+\end{figure*}
 
 \paragraph{\model{M2}: INT8 post-training quantization.}
 \model{M2} is a full-integer TensorFlow Lite export of a trained \model{M1}:
@@ -315,23 +321,63 @@ inference and scoring.
 
 \input{tables/table2_main}
 
-Table~\ref{tab:main} reports quality and cost for all models at the four
-conditions. \model{M1} reaches \MOnePZero{} pAUC at 0~dB against
-\MTwoPZero{} for \model{M2} and \MZeroPZero{} for \model{M0}. Figure~\ref{fig:snr} shows the noise sweep, and Figure~\ref{fig:tradeoff} places quality against measured latency.
+Table~\ref{tab:main} reports quality and cost. On clean audio \model{M0} is
+the strongest detector (\MZeroClean{} pooled pAUC), consistent with its
+six-fold parameter budget; \model{M1} reaches \MOneClean{} and the matched
+dense control \MZeroCClean{}. At 0~dB every model falls to about chance
+(\MZeroPZero{}, \MZeroCPZero{}, \MOnePZero{}, \MTwoPZero{}), so the noise
+condition, not the architecture, dominates the comparison.
 
-Two checks anchor the comparison. On clean audio the ported baseline reproduces the published Fan AUROC (source \MZeroSrcAUROC{} versus 0.6145, target \MZeroTgtAUROC{} versus 0.4694), and the overfit-one-batch test reaches the target loss, so \model{M0} is a fair reference. Noise then removes most of the signal: the source-domain AUROC of \model{M0} falls to \MZeroSrcPZero{} at 0~dB and its pooled pAUC to \MZeroPZero{}, close to chance. Any improvement at this condition is therefore a recovery of discriminability, not a threshold artefact.
+Two checks anchor the comparison. On clean audio the ported baseline reproduces
+the published Fan AUROC (source \MZeroSrcAUROC{} versus 0.6145, target
+\MZeroTgtAUROC{} versus 0.4694), and the overfit-one-batch test reaches the
+target loss, so \model{M0} is a fair reference. Noise then removes most of the
+signal: the source-domain AUROC of \model{M0} falls to \MZeroSrcPZero{} at
+0~dB and its pooled pAUC to \MZeroPZero{}, close to chance. Any improvement at
+this condition would therefore have to recover discriminability, not shift a
+threshold.
 
-On the cost side, \model{M1} is six times smaller than \model{M0} in parameters but not cheaper to execute: 533k versus 264k MACs per patch, because each separable convolution runs at the full frequency resolution before the stride reduces it. Measured latency follows the MAC count (Table~\ref{tab:main} and Figure~\ref{fig:tradeoff}), so a smaller model is not automatically a faster one, the point the brief emphasises.
+On the cost side, \model{M1} is six times smaller than \model{M0} in
+parameters but not cheaper to execute: 533k versus 264k MACs per patch, because
+each separable convolution runs at the full frequency resolution before the
+stride reduces it. Measured latency follows the MAC count (Table~\ref{tab:main}
+and Figure~\ref{fig:tradeoff}), so a smaller model is not automatically a
+faster one, the point the brief emphasises.
+
+The paired bootstrap (Table~\ref{tab:hyp}) puts \model{M1}$-$
+\model{M0} at \HoneDiff{} points at 0~dB (95\% CI \HoneCI) and at
+\HoneCleanDiff{} points on clean audio (CI \HoneCleanLo{} to
+\HoneCleanHi). H1 required at least $+2$ points with a lower bound of $+2$;
+the clean-audio interval lies entirely below zero, so H1 is \HoneVerdict.
 
 \input{tables/table3_quant}
 
 \paragraph{Ablation: capacity and compression strength.}
-Table~\ref{tab:capacity} and Table~\ref{tab:quant} separate the two
-mechanisms. \model{M0c} shares \model{M1}'s parameter count but keeps dense
-connectivity, so the \model{M1}$-$\model{M0c} interval in
-Table~\ref{tab:hyp} isolates locality. On the compression axis, full INT8
-shrinks the file far more than FP16 or dynamic-range INT8 but also moves
-accuracy most; we report all four exports rather than only the favourable one.
+Table~\ref{tab:capacity} separates capacity from locality. \model{M0c}
+carries the same parameter count as \model{M1} but keeps dense connectivity;
+its pAUC at 0~dB (\MZeroCPZero) differs from \model{M1}'s (\MOnePZero) by
+\HoneCDiff{} points (95\% CI \HoneCLo{} to \HoneCHi), i.e.\ not at all.
+Cutting parameters from 268k to 45k costs about \HoneCleanDiff{} clean points,
+while replacing dense layers with separable convolution buys nothing
+measurable. Capacity, not locality, orders the models.
+
+Table~\ref{tab:quant} shows the compression axis. Full INT8 is not even the
+smallest export---dynamic-range INT8 is---because a 45k-parameter graph is
+dominated by per-tensor metadata; the INT8/FP32 byte ratio is
+\HTwoSizeRatio{} against the $0.40$ required by H2. Nor is it faster: the
+paired median latency ratio is \HTwoLatRatio{} (95\% CI \HTwoLatLo{} to
+\HTwoLatHi). Quality is roughly preserved against \model{M1} (\HTwoDiff{}
+points, CI \HTwoLo{} to \HTwoHi), but \model{M2} does not stay above
+\model{M0} (\HTwoMDiff{} points, CI \HTwoMLo{} to \HTwoMHi), so H2 is
+\HTwoVerdict.
+
+Two fixed costs explain the efficiency result. First, the per-patch
+quantize/dequantize path and interpreter dispatch do not shrink with the
+weights, so a 309-patch clip spends its time in overhead: end-to-end latency is
+15.1~ms for \model{M0}, 20.2~ms for \model{M1} and 28.7~ms for \model{M2} on
+the same CPU. Second, the feature front-end is shared by all models, so no
+architecture or precision change can remove it. This is why the warning that a
+smaller model is not always a faster one applies with full force here.
 
 \input{tables/table4_capacity}
 
@@ -356,9 +402,14 @@ Comparison & $\Delta$ pAUC & 95\% CI & Verdict \\
 \end{table}
 
 \paragraph{Error analysis.}
-Figure~\ref{fig:scores} shows score distributions by label at clean and 0~dB
-conditions, and Figure~\ref{fig:speed} breaks pAUC down by fan speed.
-\ErrorText{}
+Figure~\ref{fig:scores} shows why the scores collapse: at 0~dB the normal and
+anomaly distributions overlap almost completely, while on clean audio the
+anomaly tail is still visible. Figure~\ref{fig:speed} locates the remaining
+signal. \model{M0}'s clean advantage is concentrated at fan speed~1 (0.560
+versus 0.504 for \model{M1}); at speeds 2 and 3 the two models are within 0.01,
+and at 0~dB \model{M1} is slightly better at speed~3 (0.498 versus 0.485). The
+models therefore fail on different parts of the data, which is consistent with
+a capacity effect rather than a locality effect.
 
 \begin{figure}[t]
 \centering
@@ -384,23 +435,38 @@ A smaller model is not necessarily a cheaper one.}
 \label{fig:tradeoff}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig5_scores.pdf}
 \caption{Clip reconstruction scores for normal and anomalous test clips,
 clean and at 0~dB, for \model{M0} and \model{M1}.}
 \label{fig:scores}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig6_speed.pdf}
 \caption{pAUC by fan speed for \model{M0} and \model{M1}.}
 \label{fig:speed}
-\end{figure}
+\end{figure*}
 
 \section{Conclusion and Future Work}
-\ConclusionText
+We asked whether local convolutional structure improves a tiny autoencoder for
+noise-robust fan anomaly detection, and whether INT8 quantization preserves any
+gain. With features, score, split and training budget fixed, and with a
+parameter-matched dense control, the answer to both is no on this dataset. At
+equal capacity, separable convolution is statistically indistinguishable from
+dense connectivity; the six-fold larger dense baseline leads by about
+\HoneCleanAbs{} pAUC points on clean audio and \HonePZeroAbs{} points at
+0~dB; and full INT8 cuts the file by \HtwoSizePct{}\% rather
+than the 60\% targeted while increasing median latency by \HtwoLatSlow{}\%.
+The contribution is the measurement and the explanation: at $10^4$ parameters
+the quantized runtime is dominated by fixed costs, and the accuracy that
+compactness removes cannot be recovered by changing the layer type. Future work
+should add noise-aware training, more machine types, and quantization-aware
+training calibrated on noisy inputs; on-device measurement on a microcontroller
+would test whether the size saving matters where flash is the binding
+constraint.
 
 \section*{Limitations}
 \label{sec:limits}

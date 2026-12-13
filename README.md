@@ -21,13 +21,18 @@ in the paper.
 
 ## Results at a glance
 
-_Generated from `results/` — see the paper (`paper/`)._
+Measured on the 200-clip Fan test set; pAUC is pooled partial AUC at max FPR 0.1.
 
-- Best detection: `M1` at 0 dB added noise, pooled pAUC (max FPR 0.1) = see
-  `results/tables/table2_main.csv`.
-- Hypothesis outcomes: `results/raw/analysis.json`.
-- All numbers reported in the paper are read from `results/raw/*.csv` by
-  `scripts/05_analyze.py`; no value is typed by hand.
+| Model | Params | File | pAUC clean | pAUC 0 dB | AUROC 0 dB |
+|---|---|---|---|---|---|
+| M0 dense baseline | 267,928 | 1.020 MB | 0.541 | 0.495 | 0.455 |
+| M0c capacity control | 44,932 | 0.174 MB | 0.525 | 0.496 | 0.450 |
+| M1 conv AE (FP32) | 44,962 | 0.180 MB | 0.522 | 0.492 | 0.459 |
+| M2 INT8 (M1 + PTQ) | 44,962 | 0.121 MB | 0.522 | 0.486 | 0.456 |
+
+- **H1 (quality): not supported** — M1 − M0 at 0 dB = -0.3 pAUC points (95% CI -1.7 to +1.4).
+- **H2 (cost): not supported** — size ratio 0.67, latency ratio 1.34, pAUC change -0.5 points.
+- Full tables: `results/tables/`, raw metrics: `results/raw/`, bootstrap: `results/raw/analysis.json`.
 
 ## Repository layout
 

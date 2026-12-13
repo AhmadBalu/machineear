@@ -1,0 +1,8 @@
+{
+  "fp32": 182024,
+  "fp16": 93708,
+  "dynamic": 59648,
+  "int8": 67440,
+  "checkpoint_fp32_weight_bytes": 179728,
+  "params_trainable": 44932
+}

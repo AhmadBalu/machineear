@@ -1,0 +1,53 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797173011.734738   45104 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797173014.843197   45104 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\interpreter.py:468: UserWarning:     Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in
+    TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+C:\Users\Damas\AppData\Local\Programs\Python\Python314\Lib\site-packages\tensorflow\lite\python\interpreter.py:468: UserWarning:     Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in
+    TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+M0_seed11 dynamic: 0.0131 ms/patch, e2e 19.28 ms/clip
+M0_seed11 fp16: 0.0212 ms/patch, e2e 15.04 ms/clip
+M0_seed11 fp32: 0.0213 ms/patch, e2e 15.12 ms/clip
+M0_seed11 int8: 0.0115 ms/patch, e2e 16.88 ms/clip
+M0_seed22 dynamic: 0.0131 ms/patch, e2e 12.37 ms/clip
+M0_seed22 fp16: 0.0212 ms/patch, e2e 15.00 ms/clip
+M0_seed22 fp32: 0.0212 ms/patch, e2e 15.02 ms/clip
+M0_seed22 int8: 0.0112 ms/patch, e2e 16.38 ms/clip
+M0_seed33 dynamic: 0.0131 ms/patch, e2e 12.22 ms/clip
+M0_seed33 fp16: 0.0213 ms/patch, e2e 14.91 ms/clip
+M0_seed33 fp32: 0.0212 ms/patch, e2e 15.02 ms/clip
+M0_seed33 int8: 0.0112 ms/patch, e2e 16.10 ms/clip
+M0c_seed11 dynamic: 0.0049 ms/patch, e2e 9.42 ms/clip
+M0c_seed11 fp16: 0.0075 ms/patch, e2e 10.40 ms/clip
+M0c_seed11 fp32: 0.0075 ms/patch, e2e 10.50 ms/clip
+M0c_seed11 int8: 0.0037 ms/patch, e2e 13.71 ms/clip
+M0c_seed22 dynamic: 0.0049 ms/patch, e2e 9.59 ms/clip
+M0c_seed22 fp16: 0.0075 ms/patch, e2e 10.32 ms/clip
+M0c_seed22 fp32: 0.0075 ms/patch, e2e 10.30 ms/clip
+M0c_seed22 int8: 0.0036 ms/patch, e2e 13.80 ms/clip
+M0c_seed33 dynamic: 0.0050 ms/patch, e2e 9.49 ms/clip
+M0c_seed33 fp16: 0.0075 ms/patch, e2e 10.35 ms/clip
+M0c_seed33 fp32: 0.0075 ms/patch, e2e 10.45 ms/clip
+M0c_seed33 int8: 0.0037 ms/patch, e2e 13.93 ms/clip
+M1_seed11 dynamic: 0.0379 ms/patch, e2e 19.90 ms/clip
+M1_seed11 fp16: 0.0391 ms/patch, e2e 20.15 ms/clip
+M1_seed11 fp32: 0.0393 ms/patch, e2e 20.17 ms/clip
+M1_seed11 int8: 0.0528 ms/patch, e2e 28.66 ms/clip
+M1_seed22 dynamic: 0.0378 ms/patch, e2e 19.76 ms/clip
+M1_seed22 fp16: 0.0392 ms/patch, e2e 20.13 ms/clip
+M1_seed22 fp32: 0.0392 ms/patch, e2e 20.17 ms/clip
+M1_seed22 int8: 0.0511 ms/patch, e2e 29.06 ms/clip
+M1_seed33 dynamic: 0.0379 ms/patch, e2e 20.05 ms/clip
+M1_seed33 fp16: 0.0389 ms/patch, e2e 20.29 ms/clip
+M1_seed33 fp32: 0.0390 ms/patch, e2e 20.30 ms/clip
+M1_seed33 int8: 0.0510 ms/patch, e2e 29.37 ms/clip

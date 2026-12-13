@@ -39,7 +39,7 @@ section_00_source_test_anomaly_0036_spd_2.wav,source,anomaly,2,p10,3.98440551757
 section_00_source_test_anomaly_0037_spd_1.wav,source,anomaly,1,p10,0.8284228444099426
 section_00_source_test_anomaly_0038_spd_2.wav,source,anomaly,2,p10,0.7764694094657898
 section_00_source_test_anomaly_0039_spd_3.wav,source,anomaly,3,p10,0.8375275731086731
-section_00_source_test_anomaly_0040_spd_1.wav,source,anomaly,1,p10,0.8777754306793213
+section_00_source_test_anomaly_0040_spd_1.wav,source,anomaly,1,p10,0.8777754902839661
 section_00_source_test_anomaly_0041_spd_1.wav,source,anomaly,1,p10,0.7916779518127441
 section_00_source_test_anomaly_0042_spd_3.wav,source,anomaly,3,p10,0.7603451609611511
 section_00_source_test_anomaly_0043_spd_1.wav,source,anomaly,1,p10,4.013607025146484
@@ -126,8 +126,8 @@ section_00_target_test_anomaly_0023_spd_1.wav,target,anomaly,1,p10,3.06076383590
 section_00_target_test_anomaly_0024_spd_2.wav,target,anomaly,2,p10,0.8682772517204285
 section_00_target_test_anomaly_0025_spd_3.wav,target,anomaly,3,p10,0.85621577501297
 section_00_target_test_anomaly_0026_spd_3.wav,target,anomaly,3,p10,0.8551899194717407
-section_00_target_test_anomaly_0027_spd_1.wav,target,anomaly,1,p10,3.9602231979370117
-section_00_target_test_anomaly_0028_spd_1.wav,target,anomaly,1,p10,3.047330617904663
+section_00_target_test_anomaly_0027_spd_1.wav,target,anomaly,1,p10,3.96022367477417
+section_00_target_test_anomaly_0028_spd_1.wav,target,anomaly,1,p10,3.047330856323242
 section_00_target_test_anomaly_0029_spd_3.wav,target,anomaly,3,p10,3.8521103858947754
 section_00_target_test_anomaly_0030_spd_1.wav,target,anomaly,1,p10,3.061002016067505
 section_00_target_test_anomaly_0031_spd_3.wav,target,anomaly,3,p10,0.8974218368530273

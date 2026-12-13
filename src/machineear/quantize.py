@@ -39,7 +39,7 @@ def export(model, calibration: np.ndarray, out_dir: Path) -> dict:
 
     def representative_data():
         for patch in calibration:
-            yield [patch[None, ...].astype(np.float32)]
+            yield [np.asarray(patch, dtype=np.float32)[None, ..., None]]
 
     int8_conv = tf.lite.TFLiteConverter.from_concrete_functions([concrete])
     int8_conv.optimizations = [tf.lite.Optimize.DEFAULT]

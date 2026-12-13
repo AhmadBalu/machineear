@@ -27,3 +27,4 @@ paper/build*.log
 
 # Office temp
 ~$*
+dist/

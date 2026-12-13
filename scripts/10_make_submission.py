@@ -14,20 +14,26 @@ ZIP_NAME = f"CS4085_Project_{GROUP}_MachineEar.zip"
 DIST = ROOT / "dist"
 
 
-def run(cmd, cwd=None):
+def run(cmd, cwd=None, check=True):
     print("+", " ".join(str(c) for c in cmd), flush=True)
-    subprocess.run(cmd, cwd=cwd or ROOT, check=True)
+    return subprocess.run(cmd, cwd=cwd or ROOT, check=check, text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
 
 def compile_paper() -> Path:
     paper = ROOT / "paper"
-    run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper)
-    run(["bibtex", "main"], cwd=paper)
-    run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper)
-    run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper)
+    run(["python", str(ROOT / "scripts" / "14_stage_paper_assets.py")])
+    run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper, check=False)
+    run(["bibtex", "main"], cwd=paper, check=False)
+    for _ in range(2):
+        run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper, check=False)
+    log = (paper / "main.log").read_text(encoding="utf-8", errors="ignore")
+    errors = [line for line in log.splitlines() if line.startswith("!")]
     pdf = paper / "main.pdf"
     if not pdf.is_file():
         raise SystemExit("paper/main.pdf missing")
+    if errors:
+        raise SystemExit("LaTeX errors:\n" + "\n".join(errors[:10]))
     shutil.copy(pdf, paper / "1_Report.pdf")
     return paper / "1_Report.pdf"
 
@@ -43,7 +49,8 @@ def convert_office(pptx: Path) -> Path:
 
 def copy_tree(src: Path, dst: Path):
     for path in src.rglob("*"):
-        if "__pycache__" in path.parts or path.name.endswith(".weights.h5"):
+        if ("__pycache__" in path.parts or path.name.endswith(".weights.h5")
+                or path.name == "calibration.npy"):
             continue
         if path.is_file():
             target = dst / path.relative_to(src)

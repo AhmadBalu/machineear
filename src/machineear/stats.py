@@ -130,10 +130,12 @@ def table_tex(rows: list[list[str]], header: list[str], caption: str, label: str
               path, colspec: str | None = None, wide: bool = False) -> None:
     cols = colspec or ("l" + "c" * (len(header) - 1))
     env = "table*" if wide else "table"
+    width = r"\textwidth" if wide else r"\columnwidth"
     lines = [f"\\begin{{{env}}}[t]", r"\centering"] + ([r"\small"] if wide else []) + [
              rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+             rf"\resizebox{{{width}}}{{!}}{{%",
              rf"\begin{{tabular}}{{{cols}}}", r"\toprule",
              " & ".join(header) + r" \\", r"\midrule"]
     lines += [" & ".join(row) + r" \\" for row in rows]
-    lines += [r"\bottomrule", r"\end{tabular}", f"\\end{{{env}}}"]
+    lines += [r"\bottomrule", r"\end{tabular}}", f"\\end{{{env}}}"]
     path.write_text("\n".join(lines) + "\n")

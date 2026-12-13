@@ -1,0 +1,37 @@
+{
+  "02_evaluate.py": {
+    "returncode": 0,
+    "seconds": 287.7,
+    "tail": "5016, p0 pAUC 0.4895, m5 pAUC 0.4921\nM0_seed22: native pAUC 0.5411, p10 pAUC 0.5032, p5 pAUC 0.5011, p0 pAUC 0.5005, m5 pAUC 0.5005\nM0_seed33: native pAUC 0.5395, p10 pAUC 0.4974, p5 pAUC 0.4926, p0 pAUC 0.4953, m5 pAUC 0.4947\nM0c_seed11: native pAUC 0.5211, p10 pAUC 0.4921, p5 pAUC 0.4926, p0 pAUC 0.4911, m5 pAUC 0.4995\nM0c_seed22: native pAUC 0.5221, p10 pAUC 0.5026, p5 pAUC 0.5068, p0 pAUC 0.5037, m5 pAUC 0.5005\nM0c_seed33: native pAUC 0.5311, p10 pAUC 0.5005, p5 pAUC 0.4958, p0 pAUC 0.4937, m5 pAUC 0.4953\nM1_seed11: native pAUC 0.5195, p10 pAUC 0.5011, p5 pAUC 0.4895, p0 pAUC 0.4826, m5 pAUC 0.4863\nM1_seed22: native pAUC 0.5211, p10 pAUC 0.4995, p5 pAUC 0.4947, p0 pAUC 0.5063, m5 pAUC 0.5053\nM1_seed33: native pAUC 0.5247, p10 pAUC 0.4811, p5 pAUC 0.4805, p0 pAUC 0.4863, m5 pAUC 0.4863\n"
+  },
+  "03_export_quantize.py": {
+    "returncode": 1,
+    "seconds": 72.8,
+    "tail": "ages\\tensorflow\\lite\\python\\convert_phase.py\", line 205, in wrapper\n    return func(*args, **kwargs)\n  File \"C:\\Users\\Damas\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\tensorflow\\lite\\python\\optimize\\calibrator.py\", line 258, in calibrate\n    self._feed_tensors(dataset_gen, resize_input=True)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Damas\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\tensorflow\\lite\\python\\optimize\\calibrator.py\", line 143, in _feed_tensors\n    self._calibrator.Prepare([list(s.shape) for s in input_array])\n    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: tensorflow/lite/kernels/depthwise_conv.cc:119 NumDimensions(input) != 4 (3 != 4)Node number 0 (DEPTHWISE_CONV_2D) failed to prepare.\n"
+  },
+  "04_benchmark.py": {
+    "returncode": 1,
+    "seconds": 8.2,
+    "tail": "\\scripts\\04_benchmark.py\", line 64, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\Damas\\Desktop\\MachineEar\\submission\\machineear\\scripts\\04_benchmark.py\", line 49, in main\n    latency = invoke_ms(blob, example, sessions=args.sessions, calls=args.calls)\n  File \"C:\\Users\\Damas\\Desktop\\MachineEar\\submission\\machineear\\src\\machineear\\benchmark.py\", line 46, in invoke_ms\n    engine.set_tensor(inp[\"index\"], payload)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Damas\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\tensorflow\\lite\\python\\interpreter.py\", line 790, in set_tensor\n    self._interpreter.SetTensor(tensor_index, value)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\nValueError: Cannot set tensor: Dimension mismatch. Got 5 but expected 4 for input 0.\n"
+  },
+  "05_analyze.py": {
+    "returncode": 0,
+    "seconds": 213.5,
+    "tail": "6666666668,\n    \"ci_high\": 0.014385964912280688,\n    \"p_nonpositive\": 0.6875,\n    \"n\": 10000,\n    \"seeds\": [\n      11,\n      22,\n      33\n    ],\n    \"label\": \"\",\n    \"condition\": \"p0\"\n  },\n  \"vs_M0_clean\": {\n    \"diff\": -0.0187719298245614,\n    \"mean\": -0.017505315789473685,\n    \"ci_low\": -0.03473684210526314,\n    \"ci_high\": -0.001929824561403522,\n    \"p_nonpositive\": 0.9895,\n    \"n\": 10000,\n    \"seeds\": [\n      11,\n      22,\n      33\n    ],\n    \"label\": \"\",\n    \"condition\": \"native\"\n  },\n  \"vs_M0c_0dB\": {\n    \"diff\": -0.004385964912280697,\n    \"mean\": -0.004233789473684212,\n    \"ci_low\": -0.017543859649122806,\n    \"ci_high\": 0.011929824561403513,\n    \"p_nonpositive\": 0.7439,\n    \"n\": 10000,\n    \"seeds\": [\n      11,\n      22,\n      33\n    ],\n    \"label\": \"\",\n    \"condition\": \"p0\"\n  }\n}\n{}\n"
+  },
+  "06_figures.py": {
+    "returncode": 0,
+    "seconds": 3.5,
+    "tail": ""
+  },
+  "06b_extra_figures.py": {
+    "returncode": 0,
+    "seconds": 6.0,
+    "tail": ""
+  },
+  "11_make_experiments_doc.py": {
+    "returncode": 0,
+    "seconds": 0.9,
+    "tail": "Wrote C:\\Users\\Damas\\Desktop\\MachineEar\\submission\\machineear\\docs\\EXPERIMENTS.md\n"
+  }
+}

@@ -90,17 +90,22 @@ def pauc_curves(metrics):
     save(fig, "fig3_pauc_snr")
 
 
-def tradeoff(metrics, latency):
+def tradeoff(metrics, latency, run_map):
     if latency.empty:
         return
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    picks = [("M0", "M0", "fp32"), ("M0c", "M0c", "fp32"), ("M1", "M1", "fp32"), ("M2", "M2", "int8")]
-    for model, family, mode in picks:
+    picks = [("M0", "M0", "fp32", "M0"), ("M0c", "M0c", "fp32", "M0c"),
+             ("M1", "M1", "fp32", "M1"), ("M2", "M2", "int8", "M1")]
+    for model, family, mode, run_family in picks:
         block = metrics.query("model == @family and condition == 'p0'")
-        if block.empty:
+        if block.empty or run_family not in run_map:
             continue
-        rows = latency.query("run == @RUN and mode == @mode") if False else None
-        lat = latency_values(family, mode)
+        lat = None
+        for run in run_map[run_family]:
+            row = latency.query("run == @run and mode == @mode")
+            if not row.empty:
+                lat = float(row["median_ms"].iloc[0])
+                break
         if lat is None:
             continue
         ax.scatter(lat, block["pauc"].mean(), s=42, color=COLORS[model], zorder=3)
@@ -114,24 +119,8 @@ def tradeoff(metrics, latency):
     save(fig, "fig4_tradeoff")
 
 
-LAT = None
-
-
-def latency_values(family, mode):
-    if LAT is None or LAT.empty:
-        return None
-    runs = LAT["_run_map"].get(family)
-    if not runs:
-        return None
-    for run in runs:
-        row = LAT.query("run == @run and mode == @mode")
-        if not row.empty:
-            return float(row["median_ms"].iloc[0])
-    return None
-
-
 def score_distributions(names):
-    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.3), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.3))
     for ax, condition in zip(axes, ("native", "p0")):
         plotted = False
         for family in ("M0", "M1"):
@@ -165,8 +154,10 @@ def speed_errors():
     path = RAW / "error_speed.csv"
     if not path.is_file():
         return
-    frame = pd.read_csv(path).query("speed != 'all'")
-    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.3), sharey=True)
+    frame = pd.read_csv(path)
+    frame["speed"] = frame["speed"].astype(str)
+    frame = frame.query("speed != 'all'")
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.3))
     for ax, condition in zip(axes, ("native", "p0")):
         block = frame.query("condition == @condition")
         speeds = ["1", "2", "3"]
@@ -176,6 +167,7 @@ def speed_errors():
             ax.bar(np.arange(3) + (i - 0.5) * width, means, width, color=COLORS[model],
                    label=model, alpha=0.85)
         ax.set_xticks(np.arange(3), speeds)
+        ax.set_ylim(0.45, 0.58)
         ax.set_title("Clean" if condition == "native" else "Added noise, 0 dB")
         ax.set_xlabel("Fan speed")
         ax.grid(alpha=0.2, axis="y", linewidth=0.6)
@@ -185,7 +177,6 @@ def speed_errors():
 
 
 def main():
-    global LAT
     records = {p.parent.name: json.loads(p.read_text()) for p in (RAW / "runs").glob("*/run.json")}
     metrics = load_metrics()
     lat = pd.read_csv(RAW / "latency" / "latency.csv") if (RAW / "latency" / "latency.csv").is_file() else pd.DataFrame()
@@ -194,9 +185,6 @@ def main():
         base = rec["base_model"]
         family = base if base in ("M0", "M0c") or rec.get("channels") == 16 else name
         run_map.setdefault(family, []).append(name)
-    if not lat.empty:
-        lat["_run_map"] = [run_map] * len(lat)
-    LAT = lat
     names = {}
     for name, rec in records.items():
         base = rec["base_model"]
@@ -206,7 +194,7 @@ def main():
         training_curves(records)
     if not metrics.empty:
         pauc_curves(metrics)
-        tradeoff(metrics, lat)
+        tradeoff(metrics, lat, run_map)
     score_distributions(names)
     speed_errors()
 
