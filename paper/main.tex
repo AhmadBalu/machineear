@@ -300,7 +300,7 @@ dynamic-range INT8 to ablate compression strength.
 Models use Adam (learning rate $10^{-3}$, $\epsilon=10^{-8}$), batch size 256,
 at most 40 epochs, early stopping on validation reconstruction MSE (patience
 8, best weights restored), and seeds 11, 22 and 33. All runs execute on one
-CPU (Intel i7-10700K, 8 cores/16 threads, 5 intra-op threads per job, TensorFlow
+CPU (Intel i7-10700K, 8 cores/16 threads, 5 intra-op threads for M0 and M1, 3 for M0c, TensorFlow
 2.22, Keras 3.16, Windows 11); no GPU is used. The epoch budget was set from
 measured epoch cost after the pilot showed that a 100-epoch, five-seed plan
 would not fit the available CPU time. Validation is never used for test-time
