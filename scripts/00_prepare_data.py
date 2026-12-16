@@ -27,7 +27,9 @@ from machineear.audio import FAN_ROOT, OUTPUT_ROOT
 from machineear.data import build_cache
 from machineear.mixing import build_manifest
 from machineear.noise_pool import ARCHIVES, file_md5
-from machineear.paths import NOISE_ROOT
+from machineear.paths import NOISE_ROOT, REPO_ROOT
+from machineear.features import FEATURE_CONFIG, fit_scaler
+from machineear.repro import prepare_inputs
 from machineear.settings import SETTINGS
 
 
@@ -60,6 +62,8 @@ def extract_noise(archive: Path) -> int:
                          "source_zip": official,
                          "md5": hashlib.md5(data).hexdigest(),
                          "duration_s": fmt.duration})
+    if not rows:
+        raise SystemExit("Archive contains no supplemental noise clips")
     with (NOISE_ROOT / "noise_manifest_source.csv").open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -80,6 +84,7 @@ def main() -> None:
             extract_noise(archive)
     if not (NOISE_ROOT / "noise_manifest_source.csv").is_file():
         raise SystemExit(f"No verified noise pool in {NOISE_ROOT}; pass --noise-zip")
+    prepare_inputs(REPO_ROOT / "splits", OUTPUT_ROOT, FAN_ROOT, FEATURE_CONFIG, fit_scaler)
     manifest = OUTPUT_ROOT / "mixture_manifest.csv"
     if not manifest.is_file():
         count = build_manifest(FAN_ROOT, NOISE_ROOT, manifest, SETTINGS["noise"]["seed"])
