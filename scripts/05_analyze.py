@@ -262,7 +262,7 @@ def main() -> None:
     rows = []
     for mode, label in (("fp32", "FP32"), ("fp16", "FP16"),
                         ("dynamic", "Dynamic INT8"), ("int8", "Full INT8")):
-        block = quant.query("mode == @mode and condition == 'p0'") if not quant.empty else pd.DataFrame()
+        block = quant.query("model == 'M1' and mode == @mode and condition == 'p0'") if not quant.empty else pd.DataFrame()
         if block.empty:
             continue
         lat_row = (lat.get("_M1_modes") or {}).get(mode, {})
