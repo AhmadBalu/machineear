@@ -45,10 +45,24 @@ configs/              experiment settings
 results/              raw metrics, tables, figures, TFLite exports
 paper/                ACL-style LaTeX source and compiled PDF
 poster/, slides/      A1 poster and presentation deck
-demo/                 short inference demo video
+demo/                 M1 FP32 score replay on clean and 0 dB clips
 docs/                 dataset card, decisions log, experiment log, AI log
 tests/                unit tests
 ```
+
+## Demo and poster
+
+[Watch the 28-second replay](demo/machineear_demo.mp4) or [open the A1 poster](poster/poster.pdf).
+The replay uses stored M1 FP32 scores from seed 11. It shows the first healthy and
+faulty clips by ID, then summarizes all 200 recordings. At 0 dB, all 100 healthy
+clips triggered false alarms. The poster reports model comparisons averaged
+over seeds 11, 22 and 33. M2 is the separate INT8 export.
+
+From the repository root, run `python scripts/poster_charts.py` to rebuild the
+score panels and `python scripts/09_make_demo.py` to render the silent replay.
+These steps use the tracked scores and Table 2, Pillow, and Arial or DejaVu Sans.
+The video script also requires FFmpeg with libx264 on PATH. Run
+`python scripts/07_make_poster.py` to refresh the editable poster.
 
 ## Setup
 
