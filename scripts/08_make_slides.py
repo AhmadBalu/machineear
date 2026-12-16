@@ -178,7 +178,7 @@ def main() -> None:
     bullets(slide, [
         ("Training: ", "Adam 1e-3, batch 256, ≤40 epochs, early stopping (patience 8), "
                        "seeds 11/22/33."),
-        ("Hardware: ", "Intel i7-10700K, 5 threads per training job, CPU-only TensorFlow 2.22."),
+        ("Hardware: ", "Intel i7-10700K, 5 threads for M0 and M1, 3 for M0c, CPU-only TensorFlow 2.22."),
         ("Selection: ", "best validation reconstruction MSE; threshold at the 95th percentile "
                         "of validation source-normal scores."),
         ("Latency: ", "1,000 single-patch calls per export, 5 fresh interpreters, 50 warm-ups, "
