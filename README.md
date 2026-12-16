@@ -5,7 +5,7 @@ Noise-robust acoustic anomaly detection with tiny autoencoders on the DCASE
 Effat College of Engineering (Fall 2026).
 
 **Repository:** https://github.com/AhmadBalu/machineear  
-**Portfolio / project page:** https://github.com/AhmadBalu/machineear#readme
+**Portfolio / project page:** https://mbakri-1.github.io/machineear/
 
 The repository contains the full research pipeline: deterministic data
 preparation, three reconstruction models, four TensorFlow Lite export modes,
@@ -57,8 +57,9 @@ reported runs used an Intel i7-10700K (8 cores) and no GPU.
 
 ```bash
 python -m venv .venv
-.venv/Scripts/activate        # Windows; use source .venv/bin/activate elsewhere
-pip install -r requirements.txt
+source .venv/bin/activate    # Windows PowerShell uses .venv/Scripts/Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q tests
 ```
 
 ## Data
@@ -78,16 +79,18 @@ python scripts/00_prepare_data.py --noise-zip /path/to/dev_fan.zip
 ```
 
 This verifies the noise archive MD5, extracts the 100 noise clips, builds the
-mixture manifest (seed 11), refits the per-Mel scaler if needed
-(`scripts/00b_refit_scaler.py`), and writes the patch caches. No audio file is
-stored in git.
+mixture manifest (seed 11) and prepares the patch caches. Use the **2025**
+archive for `--noise-zip`. The script copies the frozen split from `splits/`
+when missing and checks the scaler against the split hash and feature settings.
+It refits incompatible scalers using training normals only. If upgrading an
+existing cache, rerun preparation with `--force-cache`. Audio stays local.
 
 ## Reproduce every result
 
 ```bash
 # 1. Train all models and seeds (three seeds each; ~4 CPU-hours total)
 python scripts/01_train_all.py --models M0 M0c M1 --seeds 11 22 33 \
-    --epochs 40 --jobs 2 --threads 7
+    --epochs 40 --jobs 3
 
 # 2. Score all conditions (clean, +10, +5, 0, -5 dB)
 python scripts/02_evaluate.py
@@ -104,20 +107,29 @@ python scripts/05_analyze.py
 # 6. Figures
 python scripts/06_figures.py
 
-# 7. Paper, poster, slides
-cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
+# 7. Additional figures, poster, slides and report assets
+python scripts/06b_extra_figures.py
+python scripts/07_make_poster.py
+python scripts/08_make_slides.py
+python scripts/14_stage_paper_assets.py
+(cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main)
 ```
 
-Every script is resumable: finished runs are skipped, and caches are keyed by
-the hashes of the feature config, split and noise manifest.
+Run from the repository root. Use a fresh checkout to reproduce the experiment
+without replacing local results. The tracked summaries omit Keras checkpoints.
+Training resumes only with matching run settings and a nonempty weights file.
+Use a fresh results directory after changing the data or model. Each failed
+job reports its log under `results/raw/logs/`. PDF compilation requires LaTeX
+with BibTeX. Audio preparation and training are unnecessary for inspecting
+the stored scores or running the statistical tests.
 
 ## Hardware and cost
 
 Measured on this machine:
 
 - Intel Core i7-10700K, 8 cores / 16 threads, 48 GB RAM, Windows 11.
-- TensorFlow 2.22 (CPU), Keras 3.16, oneDNN enabled, 8 intra-op threads for
-  training, 1 thread for latency.
+- TensorFlow 2.22 (CPU), Keras 3.16, oneDNN enabled, 5 intra-op threads for M0 and M1,
+  3 for M0c, 1 for latency. Use `--threads N` to override training defaults.
 - Median epoch cost: see `results/raw/runs/*/run.json`.
 
 ## Licences and attribution
