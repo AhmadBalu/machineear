@@ -81,8 +81,10 @@ def main() -> None:
     prs = Presentation(str(TEMPLATE))
     slide = prs.slides[0]
 
+    h1status = "supported" if supported1 else "unsupported"
+    h2status = "supported" if supported2 else "unsupported"
     texts = {
-        "Poster title": META["short_title"] + ": Tiny Convolutional Autoencoders and INT8 "
+        "Poster title": META["short_title"] + ": Compact Convolutional Autoencoders and INT8 "
                         "Quantization for Noise-Robust Fan Anomaly Detection",
         "Text 7": " · ".join(m["name"] for m in META["members"]) + f" · Group {META['group']}",
         "Text 8": f"Supervised by {META['supervisor']} · Effat College of Engineering",
@@ -94,7 +96,7 @@ def main() -> None:
             "models with millions of parameters. Both questions are open at 10^4 parameters."
         ),
         "Text 19": "",
-        "Text 20": "Fig. 1 · Healthy and faulty fan clips, and the score distribution at 0 dB.",
+        "Text 20": 'Fig. 1 · M1 scores for the two demo clips (seed 11).',
         "Text 22": "RQ: Does a depthwise-separable convolutional autoencoder beat a dense "
                    "baseline on noisy fan audio, and does INT8 quantization keep the gain "
                    "while cutting size and CPU time?",
@@ -102,52 +104,39 @@ def main() -> None:
         "Text 30": "128 log-Mel\n5-frame patches",
         "Text 33": "M0 · M0c · M1\n3 seeds",
         "Text 36": "pAUC, AUROC\nlatency, bytes",
-        "Text 39": "INT8 CPU\ndemo",
+        "Text 39": 'M1 FP32 replay',
         "Text 42": "M0 · Baseline\nDense AE, 268k params",
         "Text 44": "M1 · Compact\nSepConv AE, 45k params",
-        "Text 46": "M2 · Ours\nM1 + INT8, 45k params",
+        "Text 46": 'M2 · INT8 export\nM1 with 8-bit weights and activations',
         "Text 48": "",
         "Text 49": "Fig. 2 · M0 mirrors the DCASE dense baseline; M1 halves the frequency axis "
                    "twice with separable convolution; M2 is M1's INT8 export.",
         "Text 50": "Train 792 source + 10 target normals · Validate 198 · Test 200 (50 per cell) · "
                    "Adam 1e-3, batch 256, ≤40 epochs · i7-10700K CPU · mean ± std over 3 seeds",
-        "Text 53": f"M1 reaches {m1:.3f} pooled pAUC at 0 dB ({h1.get('diff', 0)*100:+.1f} points "
-                   f"vs M0); M2 keeps {m2:.3f} at {size_mb:.2f} MB "
-                   f"({(1-h2.get('size_ratio', 1))*100:.0f}% smaller, INT8).",
+        "Text 53": f"At 0 dB, mean pAUC across three seeds was {m1:.3f} for M1 and {m2:.3f} for M2. Chance is 0.500.",
         "Text 56": "pAUC at 0 dB (max FPR 0.1)",
         "Text 74": "H1",
-        "Text 75": f"Quality: {h1.get('diff', 0)*100:+.1f} pts, CI low {h1.get('ci_low', 0)*100:+.1f}\n"
-                   + ("Supported" if supported1 else "Not supported"),
+        "Text 75": f"M1 minus M0 at 0 dB: {h1['diff']*100:+.1f} points\n95% CI [{h1['ci_low']*100:+.1f}, {h1['ci_high']*100:+.1f}]. H1 {h1status}.",
         "Text 77": "H2",
-        "Text 78": f"Cost: size −{(1-h2.get('size_ratio', 1))*100:.0f}%, "
-                   f"latency {(lat.get('ratio', 1)-1)*100:+.0f}% (slower)\n"
-                   + ("Supported" if supported2 else "Not supported"),
+        "Text 78": f"M2 file size {(h2['size_ratio']-1)*100:+.0f}%, patch latency {(lat['ratio']-1)*100:+.0f}%\nH2 {h2status}.",
         "Text 80": f"Ablation: capacity control M0c = {m0c:.3f} "
                    f"({(m0c - m1)*100:+.1f} vs M1)",
         "Text 84": f"{m0:.3f} → {m1:.3f}",
         "Text 85": "pooled pAUC at 0 dB, M0 → M1",
         "Text 87": "45k\nparams",
-        "Text 89": f"{size_mb:.2f} MB\nINT8",
-        "Text 96": "Locality signal\nSepConv keeps time × frequency structure",
+        "Text 89": f"{size_mb:.3f} MiB\nINT8",
+        "Text 96": 'Convolution\nM1 preserves time and frequency structure.',
         "Text 98": "Capacity control\nM0c matches M1 within 0.1%",
         "Text 100": "Measured cost\nbytes, MACs, CPU latency, peak memory",
-        "Text 102": "Honest negatives\nINT8 saves storage, not much time",
+        "Text 102": 'INT8 trade-off\nM2 uses less storage but runs slower.',
         "Text 104": "",
         "Text 105": "Fig. 3 · Clean versus 0 dB noise: what the detector sees.",
-        "Text 108": f"Compactness costs accuracy, and the INT8 dividend at 45k parameters is "
-                    f"storage, not speed: M2 is {(1-h2.get('size_ratio', 1))*100:.0f}% smaller and "
-                    f"{(lat.get('ratio', 1)-1)*100:.0f}% slower.",
-        "Text 110": f"H1 · {'Supported' if supported1 else 'Not supported'}\n"
-                    + ("Locality beats the dense baseline and the matched control."
-                       if supported1 else
-                       "Locality does not beat the dense baseline or the matched control."),
-        "Text 112": f"H2 · {'Supported' if supported2 else 'Not supported'}\n"
-                    + ("Size and latency targets both met."
-                       if supported2 else
-                       "Size target missed, and INT8 is slower, not faster."),
+        "Text 108": f"Compared with M1, M2 used {(1-h2['size_ratio'])*100:.0f}% less storage and took {(lat['ratio']-1)*100:.0f}% longer per patch on the same CPU.",
+        "Text 110": 'H1 · Not supported\nM1 showed no significant advantage over M0 or M0c at 0 dB.',
+        "Text 112": 'H2 · Not supported\nFull INT8 missed both size and latency targets.',
         "Text 114": "Key strength\nSame features, score and budget for every model.",
         "Text 116": "Limitation\nOne machine type, clip-level split, 40-epoch CPU budget.",
-        "Text 118": "CORE TAKEAWAY | At 45k parameters, quantization buys bytes, not milliseconds.",
+        "Text 118": 'At 0 dB, each model flagged all 200 clips. The 100 false alarms reduced accuracy to 50%.',
         "Text 122": "Next step 1\nAdd noise during training and test domain shift.",
         "Text 124": "Next step 2\nDeploy M2 on a microcontroller and measure wall-clock.",
         "Text 127": "[1] Purohit et al. MIMII, DCASE 2019. [2] Nishida et al. DCASE 2026 Task 2. "
@@ -169,7 +158,7 @@ def main() -> None:
     for shape in slide.shapes:
         if shape.name in texts and shape.has_text_frame:
             from pptx.dml.color import RGBColor
-            colour = RGBColor(0xFF, 0xFF, 0xFF) if shape.name in ("Text 118", "Text 42", "Text 44", "Text 46", "Text 22") else None
+            colour = RGBColor(0xFF, 0xFF, 0xFF) if shape.name in ("Text 129", "Text 130", "Text 118", "Text 42", "Text 44", "Text 46", "Text 22") else None
             set_text(shape, texts[shape.name], size=sizes.get(shape.name), color=colour)
 
     # remove placeholder text over picture slots
