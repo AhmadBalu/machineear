@@ -178,7 +178,7 @@ def main() -> None:
     bullets(slide, [
         ("Training: ", "Adam 1e-3, batch 256, ≤40 epochs, early stopping (patience 8), "
                        "seeds 11/22/33."),
-        ("Hardware: ", "Intel i7-10700K, 8 threads, CPU-only TensorFlow 2.22."),
+        ("Hardware: ", "Intel i7-10700K, 5 threads per training job, CPU-only TensorFlow 2.22."),
         ("Selection: ", "best validation reconstruction MSE; threshold at the 95th percentile "
                         "of validation source-normal scores."),
         ("Latency: ", "1,000 single-patch calls per export, 5 fresh interpreters, 50 warm-ups, "
@@ -190,19 +190,19 @@ def main() -> None:
     slide = add_slide(prs, "Main results", "Quality and cost on the 200-clip test set")
     table_slide(slide, "table2_main.csv", 0.5, 1.5, 12.3, 2.6)
     bullets(slide, [
-        (f"M1 at 0 dB: ", f"{h1.get('diff', 0)*100:+.1f} pAUC points over M0 "
+        (f"M1 at 0 dB: ", f"{h1.get('diff', 0)*100:+.1f} pAUC points relative to M0 "
                           f"(95% CI {h1.get('ci_low', 0)*100:+.1f} to {h1.get('ci_high', 0)*100:+.1f})."),
         (f"M2: ", f"size ratio {h2.get('size_ratio', float('nan')):.2f}, "
                   f"latency ratio {lat.get('ratio', float('nan')):.2f}."),
+        ("Threshold: ", "At 0 dB, all models flagged all 200 clips. The 100 false alarms reduced accuracy to 50%."),
     ], y=4.45, w=12.0, size=16)
 
     # 8. Noise sweep
-    slide = add_slide(prs, "Noise sweep", "How the gain behaves as SNR falls")
+    slide = add_slide(prs, "Noise sweep", "Detection quality as noise increases")
     picture(slide, "fig3_pauc_snr.png", 4.1, 1.45, w=5.1)
     bullets(slide, [
-        ("Observation: ", "any added noise collapses all models to near chance; M0 stays about "
-                          "1.5 points ahead of M1 across the sweep."),
-        ("Robustness: ", "the ordering is stable, but the absolute level is not useful below +10 dB."),
+        ("Observation: ", "M0 led M1 by 1.9 pAUC points on clean audio and by 0.3 to 1.0 points with added noise."),
+        ("Robustness: ", "All models scored near chance even at +10 dB, the mildest noise condition."),
     ], y=5.15, w=12.0, size=14)
 
     # 9. Trade-off
@@ -210,7 +210,7 @@ def main() -> None:
     picture(slide, "fig4_tradeoff.png", 4.1, 1.45, w=5.1)
     bullets(slide, [
         ("Trade-off: ", "M1 uses about twice the MACs of M0 despite 6× fewer parameters."),
-        ("INT8: ", "M2 is the slowest export: quantization overhead dominates at 45k parameters."),
+        ("INT8: ", "M2 took 0.0528 ms per patch versus 0.0393 ms for M1 on this CPU."),
     ], y=5.15, w=12.0, size=14)
 
     # 10. Ablations
@@ -218,15 +218,11 @@ def main() -> None:
     table_slide(slide, "table4_capacity.csv", 0.6, 1.5, 5.9, 1.8)
     table_slide(slide, "table3_quant.csv", 6.8, 1.5, 5.9, 2.0)
     cap = h1c.get('diff', 0.0) * 100
-    if cap >= 0:
-        cap_text = (f"M0c reaches {cap:+.1f} points vs M1: at equal capacity, locality helps.")
-    else:
-        cap_text = (f"M0c reaches {cap:+.1f} points vs M1: at equal capacity, locality does not "
-                    "help; capacity does.")
+    cap_text = (f"M0c scored {-cap:+.1f} pAUC points relative to M1. "
+                f"95% CI [{-h1c['ci_high']*100:+.1f}, {-h1c['ci_low']*100:+.1f}].")
     bullets(slide, [
         ("Capacity control: ", cap_text),
-        ("Compression: ", "FP16 and dynamic INT8 match FP32 pAUC at half to a third of the bytes; "
-                          "full INT8 is neither the smallest export nor faster."),
+        ("Compression: ", "FP16 and dynamic INT8 matched FP32 pAUC at about half the file size. Dynamic INT8 was smallest."),
     ], y=3.7, w=12.0, size=15)
 
     # 11. Hypotheses
@@ -253,8 +249,8 @@ def main() -> None:
     # 13. Conclusion
     slide = add_slide(prs, "Conclusion", "What we learned, and what we would do next")
     bullets(slide, [
-        ("Finding 1: ", "locality improves noise-robust detection at equal capacity."),
-        ("Finding 2: ", "at 45k parameters, INT8 buys storage, not much time."),
+        ("Finding 1: ", "At matched capacity, convolution showed no significant advantage at 0 dB."),
+        ("Finding 2: ", "Full INT8 reduced file size by 33% but increased patch latency by 34%."),
         ("Limitation: ", "one machine type, clip-level split, CPU-only 40-epoch budget."),
         ("Next: ", "noise-aware training, session-level splits, on-device measurement, QAT."),
     ], w=11.9, size=19)
