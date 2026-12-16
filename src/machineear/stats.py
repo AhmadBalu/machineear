@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from itertools import combinations
-
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
@@ -12,19 +10,21 @@ MAX_FPR = 0.1
 N_BOOT = 10_000
 
 
-def _strata(df: pd.DataFrame) -> list[np.ndarray]:
-    groups = []
-    for (domain, label), block in df.groupby(["domain", "label"]):
-        groups.append(block["score"].to_numpy())
-    return groups
+def _paired_rows(a, b):
+    """Use positional indices for all three arrays, even on interleaved frames."""
+    keys = ["clip_id", "domain", "label"]
+    if (a.empty or a[keys].isna().any().any() or a.clip_id.duplicated().any()
+            or set(a.label) != {"normal", "anomaly"}
+            or not a[keys].reset_index(drop=True).equals(b[keys].reset_index(drop=True))):
+        raise ValueError("Expected unique aligned clip IDs with matching domains and labels")
+    groups = tuple(a.groupby(["domain", "label"], observed=True).indices.values())
+    return groups, _labels(a), a.score.to_numpy(), b.score.to_numpy()
 
 
-def _draw(rng, groups):
-    out = []
-    for values in groups:
-        idx = rng.integers(0, len(values), len(values))
-        out.append(values[idx])
-    return np.concatenate(out)
+def _paired_draw(rng, groups, labels, a, b):
+    rows = np.concatenate([group[rng.integers(0, len(group), len(group))]
+                           for group in groups])
+    return pauc(labels[rows], a[rows]) - pauc(labels[rows], b[rows])
 
 
 def _labels(df: pd.DataFrame) -> np.ndarray:
@@ -38,23 +38,11 @@ def pauc(labels: np.ndarray, scores: np.ndarray) -> float:
 def bootstrap_diff(df_a: pd.DataFrame, df_b: pd.DataFrame, *, n: int = N_BOOT,
                    seed: int = 20261213) -> dict:
     """Paired clip bootstrap of pAUC(A) - pAUC(B); a and b share clip order."""
-    if list(df_a["clip_id"]) != list(df_b["clip_id"]):
-        raise ValueError("Paired bootstrap needs aligned clip order")
+    rows = _paired_rows(df_a, df_b)
     rng = np.random.default_rng(seed)
-    groups_a, groups_b = _strata(df_a), _strata(df_b)
-    labels = _labels(df_a)
-    block_sizes = [len(g) for g in groups_a]
-    boundaries = np.cumsum([0] + block_sizes)
-    diffs = []
-    point = pauc(labels, df_a["score"].to_numpy()) - pauc(labels, df_b["score"].to_numpy())
-    for _ in range(n):
-        a, b, lab = [], [], []
-        for i, (ga, gb) in enumerate(zip(groups_a, groups_b)):
-            idx = rng.integers(0, len(ga), len(ga))
-            a.append(ga[idx]); b.append(gb[idx])
-            lab.append(labels[boundaries[i]:boundaries[i + 1]][idx])
-        diffs.append(pauc(np.concatenate(lab), np.concatenate(a))
-                     - pauc(np.concatenate(lab), np.concatenate(b)))
+    _, labels, a, b = rows
+    point = pauc(labels, a) - pauc(labels, b)
+    diffs = [_paired_draw(rng, *rows) for _ in range(n)]
     diffs = np.asarray(diffs)
     return {"diff": float(point), "mean": float(diffs.mean()),
             "ci_low": float(np.percentile(diffs, 2.5)),
@@ -69,29 +57,13 @@ def bootstrap_multiseed(dict_a: dict[int, pd.DataFrame], dict_b: dict[int, pd.Da
     if not common:
         raise ValueError("No shared seeds")
     rng = np.random.default_rng(seed)
-    prepared = {}
-    for s in common:
-        da, db = dict_a[s], dict_b[s]
-        if list(da["clip_id"]) != list(db["clip_id"]):
-            raise ValueError(f"Seed {s} is not clip-aligned")
-        prepared[s] = (_strata(da), _strata(db), _labels(da),
-                       np.cumsum([0] + [len(g) for g in _strata(da)]))
-    point = np.mean([pauc(_labels(dict_a[s]), dict_a[s]["score"].to_numpy())
-                     - pauc(_labels(dict_b[s]), dict_b[s]["score"].to_numpy()) for s in common])
+    prepared = {s: _paired_rows(dict_a[s], dict_b[s]) for s in common}
+    point = np.mean([pauc(labels, a) - pauc(labels, b)
+                     for _, labels, a, b in prepared.values()])
     diffs = []
     for _ in range(n):
         seeds = rng.choice(common, size=len(common), replace=True)
-        acc = []
-        for s in seeds:
-            ga_all, gb_all, labels, bounds = prepared[s]
-            a, b, lab = [], [], []
-            for i, (ga, gb) in enumerate(zip(ga_all, gb_all)):
-                idx = rng.integers(0, len(ga), len(ga))
-                a.append(ga[idx]); b.append(gb[idx])
-                lab.append(labels[bounds[i]:bounds[i + 1]][idx])
-            acc.append(pauc(np.concatenate(lab), np.concatenate(a))
-                       - pauc(np.concatenate(lab), np.concatenate(b)))
-        diffs.append(np.mean(acc))
+        diffs.append(np.mean([_paired_draw(rng, *prepared[s]) for s in seeds]))
     diffs = np.asarray(diffs)
     return {"diff": float(point), "mean": float(diffs.mean()),
             "ci_low": float(np.percentile(diffs, 2.5)),

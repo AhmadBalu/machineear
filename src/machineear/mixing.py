@@ -9,7 +9,6 @@ import random
 
 import numpy as np
 from scipy.signal import resample_poly
-import soundfile as sf
 
 from .audio import FAN_FORMAT, FAN_ROOT, FAN_SAMPLE_RATE, OUTPUT_ROOT, REPO_ROOT, load_near_channel
 from .paths import NOISE_ROOT
@@ -54,6 +53,8 @@ def mix_waveforms(
 
 
 def read_noise(noise_file: Path, sample_rate: int) -> np.ndarray:
+    import soundfile as sf
+
     samples, noise_rate = sf.read(noise_file, dtype="float64", always_2d=True)
     mono = samples.mean(axis=1)
     if noise_rate != sample_rate:
@@ -74,6 +75,8 @@ def mix_file(fan_wav: Path, noise_file: Path, snr_db: float, offset_seconds: flo
 
 def build_manifest(fan_root: Path, noise_dir: Path, output: Path, seed: int) -> int:
     """Choose one noise file and offset per test clip and reuse both across SNRs."""
+    import soundfile as sf
+
     noise_dir = noise_dir.resolve()
     source_manifest = noise_dir / "noise_manifest_source.csv"
     if source_manifest.is_file():
@@ -139,6 +142,8 @@ def manifest_mixes(manifest: Path, fan_root: Path, noise_dir: Path):
 
 
 def main() -> None:
+    import soundfile as sf
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("manifest", "render"))
     parser.add_argument("--noise-dir", type=Path, required=True)
