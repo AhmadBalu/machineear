@@ -45,24 +45,39 @@ configs/              experiment settings
 results/              raw metrics, tables, figures, TFLite exports
 paper/                ACL-style LaTeX source and compiled PDF
 poster/, slides/      A1 poster and presentation deck
-demo/                 M1 FP32 score replay on clean and 0 dB clips
+demo/                 interactive detector walkthrough and checks
 docs/                 dataset card, decisions log, experiment log, AI log
 tests/                unit tests
 ```
 
 ## Demo and poster
 
-[Watch the 28-second replay](demo/machineear_demo.mp4) or [open the A1 poster](poster/poster.pdf).
-The replay uses stored M1 FP32 scores from seed 11. It shows the first healthy and
-faulty clips by ID, then summarizes all 200 recordings. At 0 dB, all 100 healthy
-clips triggered false alarms. The poster reports model comparisons averaged
-over seeds 11, 22 and 33. M2 is the separate INT8 export.
+[Try the live detector](https://mbakri-1.github.io/machineear/demo/) ·
+[Watch the 76-second walkthrough](demo/machineear_demo.mp4) ·
+[Open the A1 poster](poster/poster.pdf)
 
-From the repository root, run `python scripts/poster_charts.py` to rebuild the
-score panels and `python scripts/09_make_demo.py` to render the silent replay.
-These steps use the tracked scores and Table 2, Pillow, and Arial or DejaVu Sans.
-The video script also requires FFmpeg with libx264 on PATH. Run
-`python scripts/07_make_poster.py` to refresh the editable poster.
+The interactive demo runs the seed-11 M1 FP32 or M2 INT8 model locally on
+features extracted from three 10-second test recordings. Play a four-second
+excerpt, choose clean or 0 dB, and select **Run model**. The original two poster
+examples are Healthy and Fault B. Fault A illustrates a correct detection.
+These selected clips do not estimate overall performance. On the full 0 dB
+test set, every healthy clip triggered a false alarm.
+
+The JavaScript forward pass in `docs/demo/infer.js` uses the exported tensors
+and per-channel requantization. Floating-point and rounding differences can
+occur. Run `node demo/check.cjs` (Node 20+) to compare all 12 displayed scores
+and decisions with saved TFLite predictions. The CPU comparison uses recorded
+TensorFlow Lite benchmarks, not browser execution time.
+
+To regenerate the demo features after data setup, run
+`python scripts/prepare_demo.py` with the original test and supplemental Fan
+folders. It checks the Python inference scores before writing assets.
+To rerender the guided walkthrough from the committed features, install
+`av` and NumPy in Python and `@napi-rs/canvas@0.1.100` in Node, then run
+`python scripts/09_make_demo.py`. It drives the same dashboard renderer and
+inference code as the interactive page at 15 fps. PyAV 19 and Python 3.12
+were used for rendering. The poster panels use `python scripts/poster_charts.py`
+and the editable poster uses `python scripts/07_make_poster.py`.
 
 ## Setup
 
@@ -149,8 +164,13 @@ Measured on this machine:
 ## Licences and attribution
 
 - Code: MIT (see `LICENSE` for the upstream baseline licence notice).
-- Data: DCASE 2026 Task 2 and DCASE 2025 Task 2, CC BY-NC-SA 4.0. The data are
-  not redistributed here.
+- Data: DCASE 2026 Task 2 and DCASE 2025 Task 2, CC BY-NC-SA 4.0. See
+  [2026 Fan recordings](https://doi.org/10.5281/zenodo.19336329) and
+  [2025 supplemental noise](https://doi.org/10.5281/zenodo.15097779)
+  by Tomoya Nishida et al. The demo and its derived features, four-second
+  excerpts with fades and 0 dB mixtures are shared under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  The source archives are not included.
 - The dense baseline follows the DCASE 2026 baseline repository; the Keras port
   is validated in `docs/EXPERIMENTS.md` (port equivalence, max |Δ| = 4.5e-8).
 
