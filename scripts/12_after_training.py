@@ -14,6 +14,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from machineear.repro import complete_run
+
 RUNS = ROOT / "results" / "raw" / "runs"
 LOG = ROOT / "results" / "raw" / "pipeline.log"
 PY = sys.executable
@@ -24,7 +27,7 @@ STEPS = ["02_evaluate.py", "03_export_quantize.py", "04_benchmark.py",
 
 
 def done() -> list[str]:
-    return [name for name in EXPECTED if (RUNS / name / "run.json").is_file()]
+    return [name for name in EXPECTED if complete_run(RUNS / name)]
 
 
 def log(message: str) -> None:
@@ -45,9 +48,11 @@ def main() -> None:
         log(f"{len(finished)}/{len(EXPECTED)} runs complete")
         time.sleep(120)
     finished = done()
+    if len(finished) != len(EXPECTED):
+        raise SystemExit("Missing completed runs: " + str(sorted(set(EXPECTED) - set(finished))))
     log(f"training complete: {len(finished)}/{len(EXPECTED)} -> {finished}")
     env = os.environ.copy()
-    env.update({"MACHINEEAR_DATA_ROOT": os.environ["MACHINEEAR_DATA_ROOT"],
+    env.update({"MACHINEEAR_DATA_ROOT": os.environ.get("MACHINEEAR_DATA_ROOT", str(ROOT / "data")),
                 "TF_NUM_INTRAOP_THREADS": "4", "TF_NUM_INTEROP_THREADS": "1",
                 "PYTHONPATH": str(ROOT / "src"), "TF_CPP_MIN_LOG_LEVEL": "2"})
     status = {}
@@ -62,7 +67,10 @@ def main() -> None:
         log(f"{step} exit {result.returncode} in {status[step]['seconds']}s")
         if result.returncode:
             log(result.stdout[-1500:])
+            break
     (ROOT / "results" / "raw" / "pipeline_status.json").write_text(json.dumps(status, indent=2))
+    if result.returncode:
+        raise SystemExit(f"{step} failed. See {LOG}")
     log("pipeline finished")
 
 

@@ -5,7 +5,7 @@ Noise-robust acoustic anomaly detection with tiny autoencoders on the DCASE
 Effat College of Engineering (Fall 2026).
 
 **Repository:** https://github.com/AhmadBalu/machineear  
-**Portfolio / project page:** https://github.com/AhmadBalu/machineear#readme
+**Portfolio / project page:** https://mbakri-1.github.io/machineear/
 
 The repository contains the full research pipeline: deterministic data
 preparation, three reconstruction models, four TensorFlow Lite export modes,
@@ -45,10 +45,39 @@ configs/              experiment settings
 results/              raw metrics, tables, figures, TFLite exports
 paper/                ACL-style LaTeX source and compiled PDF
 poster/, slides/      A1 poster and presentation deck
-demo/                 short inference demo video
+demo/                 interactive detector walkthrough and checks
 docs/                 dataset card, decisions log, experiment log, AI log
 tests/                unit tests
 ```
+
+## Demo and poster
+
+[Try the live detector](https://mbakri-1.github.io/machineear/demo/) ·
+[Watch the 76-second walkthrough](demo/machineear_demo.mp4) ·
+[Open the A1 poster](poster/poster.pdf)
+
+The interactive demo runs the seed-11 M1 FP32 or M2 INT8 model locally on
+features extracted from three 10-second test recordings. Play a four-second
+excerpt, choose clean or 0 dB, and select **Run model**. The original two poster
+examples are Healthy and Fault B. Fault A illustrates a correct detection.
+These selected clips do not estimate overall performance. On the full 0 dB
+test set, every healthy clip triggered a false alarm.
+
+The JavaScript forward pass in `docs/demo/infer.js` uses the exported tensors
+and per-channel requantization. Floating-point and rounding differences can
+occur. Run `node demo/check.cjs` (Node 20+) to compare all 12 displayed scores
+and decisions with saved TFLite predictions. The CPU comparison uses recorded
+TensorFlow Lite benchmarks, not browser execution time.
+
+To regenerate the demo features after data setup, run
+`python scripts/prepare_demo.py` with the original test and supplemental Fan
+folders. It checks the Python inference scores before writing assets.
+To rerender the guided walkthrough from the committed features, install
+`av` and NumPy in Python and `@napi-rs/canvas@0.1.100` in Node, then run
+`python scripts/09_make_demo.py`. It drives the same dashboard renderer and
+inference code as the interactive page at 15 fps. PyAV 19 and Python 3.12
+were used for rendering. The poster panels use `python scripts/poster_charts.py`
+and the editable poster uses `python scripts/07_make_poster.py`.
 
 ## Setup
 
@@ -57,8 +86,9 @@ reported runs used an Intel i7-10700K (8 cores) and no GPU.
 
 ```bash
 python -m venv .venv
-.venv/Scripts/activate        # Windows; use source .venv/bin/activate elsewhere
-pip install -r requirements.txt
+source .venv/bin/activate    # Windows PowerShell uses .venv/Scripts/Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q tests
 ```
 
 ## Data
@@ -78,16 +108,18 @@ python scripts/00_prepare_data.py --noise-zip /path/to/dev_fan.zip
 ```
 
 This verifies the noise archive MD5, extracts the 100 noise clips, builds the
-mixture manifest (seed 11), refits the per-Mel scaler if needed
-(`scripts/00b_refit_scaler.py`), and writes the patch caches. No audio file is
-stored in git.
+mixture manifest (seed 11) and prepares the patch caches. Use the **2025**
+archive for `--noise-zip`. The script copies the frozen split from `splits/`
+when missing and checks the scaler against the split hash and feature settings.
+It refits incompatible scalers using training normals only. If upgrading an
+existing cache, rerun preparation with `--force-cache`. Audio stays local.
 
 ## Reproduce every result
 
 ```bash
 # 1. Train all models and seeds (three seeds each; ~4 CPU-hours total)
 python scripts/01_train_all.py --models M0 M0c M1 --seeds 11 22 33 \
-    --epochs 40 --jobs 2 --threads 7
+    --epochs 40 --jobs 3
 
 # 2. Score all conditions (clean, +10, +5, 0, -5 dB)
 python scripts/02_evaluate.py
@@ -104,27 +136,41 @@ python scripts/05_analyze.py
 # 6. Figures
 python scripts/06_figures.py
 
-# 7. Paper, poster, slides
-cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
+# 7. Additional figures, poster, slides and report assets
+python scripts/06b_extra_figures.py
+python scripts/07_make_poster.py
+python scripts/08_make_slides.py
+python scripts/14_stage_paper_assets.py
+(cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main)
 ```
 
-Every script is resumable: finished runs are skipped, and caches are keyed by
-the hashes of the feature config, split and noise manifest.
+Run from the repository root. Use a fresh checkout to reproduce the experiment
+without replacing local results. The tracked summaries omit Keras checkpoints.
+Training resumes only with matching run settings and a nonempty weights file.
+Use a fresh results directory after changing the data or model. Each failed
+job reports its log under `results/raw/logs/`. PDF compilation requires LaTeX
+with BibTeX. Audio preparation and training are unnecessary for inspecting
+the stored scores or running the statistical tests.
 
 ## Hardware and cost
 
 Measured on this machine:
 
 - Intel Core i7-10700K, 8 cores / 16 threads, 48 GB RAM, Windows 11.
-- TensorFlow 2.22 (CPU), Keras 3.16, oneDNN enabled, 8 intra-op threads for
-  training, 1 thread for latency.
+- TensorFlow 2.22 (CPU), Keras 3.16, oneDNN enabled, 5 intra-op threads for M0 and M1,
+  3 for M0c, 1 for latency. Use `--threads N` to override training defaults.
 - Median epoch cost: see `results/raw/runs/*/run.json`.
 
 ## Licences and attribution
 
 - Code: MIT (see `LICENSE` for the upstream baseline licence notice).
-- Data: DCASE 2026 Task 2 and DCASE 2025 Task 2, CC BY-NC-SA 4.0. The data are
-  not redistributed here.
+- Data: DCASE 2026 Task 2 and DCASE 2025 Task 2, CC BY-NC-SA 4.0. See
+  [2026 Fan recordings](https://doi.org/10.5281/zenodo.19336329) and
+  [2025 supplemental noise](https://doi.org/10.5281/zenodo.15097779)
+  by Tomoya Nishida et al. The demo and its derived features, four-second
+  excerpts with fades and 0 dB mixtures are shared under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  The source archives are not included.
 - The dense baseline follows the DCASE 2026 baseline repository; the Keras port
   is validated in `docs/EXPERIMENTS.md` (port equivalence, max |Δ| = 4.5e-8).
 

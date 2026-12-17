@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MachineEar | Interactive detector</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#091113;color:#f3f8f7;font:16px/1.5 Arial,sans-serif;margin:auto;max-width:1390px}
+button,a{font:inherit;color:#89f4d3}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #ffad82;outline-offset:3px}
+main{position:relative}canvas{display:block;width:100%;height:auto}#hit button{position:absolute;border:0;background:transparent;border-radius:8px;padding:0}#hit button:hover{background:#ffffff0d;outline:1px solid #89f4d3}footer{margin:0 3.75% 2rem;border-top:1px solid #294044;padding-top:17px;color:#acbfc1;font-size:14px}p{max-width:104ch;margin:12px 0}summary{cursor:pointer}a{text-underline-offset:3px}
+#screen{position:absolute;left:-10000px;width:1px;overflow:hidden}#mobile{display:none}
+@media(max-width:850px){#mobile{display:flex;flex-wrap:wrap;gap:7px;padding:15px 4%}#mobile button{background:#122528;border:1px solid #315051;border-radius:8px;padding:8px 12px;color:#eefaf7;font-size:15px}#mobile [aria-pressed=true],#mobile .primary{background:#89f4d3;color:#071a15}#mobile .divider{width:100%;height:0}#screen{position:static;margin:0 4% 18px;width:auto;line-height:1.55;color:#eff7f4}#hit{display:none}main{overflow:hidden}footer{font-size:14px}}
+</style></head>
+<body>
+<main><canvas width="1280" height="720" aria-label="Fan waveform, spectrogram and anomaly score"></canvas><div id="hit"></div></main>
+<div id="mobile"></div><div id="screen" role="status" aria-live="polite"></div>
+<footer><a href="https://mbakri-1.github.io/machineear/">← Project portfolio</a>
+<p>Choose a healthy fan or one of two faulty recordings. Try the same clip with equal-power noise at 0 dB. <strong>Run model</strong> computes all 309 patches of the ten-second clip on your device. Playback uses the first four seconds.</p>
+<details><summary>Method, source recordings and credits</summary>
+<p>The JavaScript implementation uses weights from the seed-11 TensorFlow Lite exports and preprocessed log-Mel features. The prediction uses only the features. Labels are shown to evaluate the result. Small differences in rounding can occur between runtimes. The CPU comparison uses the original project benchmark.</p>
+<p id="file"></p>
+<p>Fan recordings and noise by Tomoya Nishida and colleagues, DCASE Task 2 development datasets
+<a href="https://doi.org/10.5281/zenodo.19336329">2026</a> and <a href="https://doi.org/10.5281/zenodo.15097779">2025</a>.
+Channel 0, excerpts with short fades, derived features and 0 dB mixes under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Effat University · CS4085 · Group 3.</p>
+</details></footer>
+<script src="samples.js"></script><script src="infer.js"></script><script src="dashboard.js"></script>
+<script>
+const D=globalThis.MACHINEEAR,canvas=document.querySelector('canvas'),s={clip:0,noise:0,mode:0,score:null};
+const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+let audio,player,progress,request=0;
+function stop(){
+ if(player){player.onended=null;player.stop();player=null}
+ cancelAnimationFrame(progress);s.scan=null;
+}
+async function listen(){
+ if(player){stop();paint();return}
+ audio??=new AudioContext();await audio.resume();
+ const raw=Uint8Array.from(atob(D.source(s).audio),c=>c.charCodeAt(0));
+ const pcm=new Int16Array(raw.buffer),buf=audio.createBuffer(1,pcm.length,16000);
+ buf.copyToChannel(Float32Array.from(pcm,x=>x/32768),0);
+ player=audio.createBufferSource();player.buffer=buf;player.connect(audio.destination);
+ player.onended=()=>{player=null;stop();paint()};const start=audio.currentTime;player.start();
+ function step(){s.scan=Math.min(.4,(audio.currentTime-start)/10);D.draw(canvas,s,make);progress=requestAnimationFrame(step)}
+ step();paint();
+}
+function select(i){
+ if(i===9){listen().catch(()=>{stop();paint();document.getElementById('screen').textContent='Audio playback unavailable.'});return}
+ if(i===8){stop();s.compare=!s.compare;paint();return}
+ if(i===7){
+   if(s.busy)return;
+   const id=++request;s.busy=true;s.score=null;paint();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(id!==request)return;
+      try{s.score=D.predict(D.source(s),s.mode?'int8':'fp32')}finally{s.busy=false;paint()}
+   }));return
+ }
+ stop();request++;s.busy=false;s.score=null;
+ if(i<=2)s.clip=i;else if(i<=4)s.noise=i-3;else s.mode=i-5;
+ paint()
+}
+const list=[...D.buttons,[608,247,163,32,'Play 4 s excerpt']];
+for(const root of ['hit','mobile']){
+ const holder=document.getElementById(root);
+ list.forEach(([x,y,w,h,name],i)=>{
+  const b=document.createElement('button');b.dataset.key=i;b.onclick=()=>select(i);
+  if(root==='hit')Object.assign(b.style,{left:x/12.8+'%',top:y/7.2+'%',width:w/12.8+'%',height:h/7.2+'%'});
+  else if([3,5,7].includes(i))holder.append(Object.assign(document.createElement('div'),{className:'divider'}));
+  if(i===7)b.className='primary';holder.append(b)
+ });
+}
+function paint(){
+ D.draw(canvas,s,make);
+ for(const b of document.querySelectorAll('button')){
+  const i=+b.dataset.key;b.hidden=!!s.compare&&i!==8;
+  const name=i===8&&s.compare?'Back to detector':i===9&&player?'Stop playback':i===7&&s.busy?'Running…':list[i][4];
+  b.setAttribute('aria-label',name);if(b.parentElement.id==='mobile')b.textContent=name;
+  if(i<7)b.setAttribute('aria-pressed',[s.clip,s.noise+3,s.mode+5].includes(i));
+ }
+ const clip=D.source(s);
+ document.getElementById('file').textContent=clip.file+(clip.noise?' with '+clip.noise+' at offset '+clip.offset+' samples.':' without added noise.');
+ document.getElementById('screen').textContent=s.compare?'M1: 188,280 bytes, 0.0393 ms per patch. M2: 126,912 bytes, 0.0528 ms. INT8 was 33% smaller and 34% slower on the benchmark CPU.':list[s.clip][4]+' · '+list[s.noise+3][4]+' · '+list[s.mode+5][4]+'. '+(s.busy?'Analyzing…':s.score==null?'Ready to run.':D.status(s,s.score).name+'. Score '+s.score.toFixed(3)+', threshold 0.787.');
+}
+paint();
+</script></body></html>
