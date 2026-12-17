@@ -32,3 +32,10 @@ the tools, the tasks and the verification performed.
    `scripts/05_analyze.py` from the files above.
 
 Text-level disclosure in the paper is in the **AI-Use Statement** section.
+
+## Interactive demo update
+
+ChatGPT (Codex) assisted with the detector interface, JavaScript model port,
+validation scripts and guided video. The demo uses DCASE recordings and
+trained seed-11 weights. The automated checks compare all 12 browser-model
+scores and threshold decisions with the saved TensorFlow Lite results.

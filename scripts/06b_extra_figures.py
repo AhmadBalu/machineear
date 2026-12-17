@@ -109,49 +109,6 @@ def arch_figure():
     plt.close(fig)
 
 
-def bars(metrics):
-    block = metrics.query("condition == 'p0'")
-    fig, ax = plt.subplots(figsize=(3.6, 2.4))
-    order = [m for m in ("M0", "M0c", "M1", "M2") if m in set(block["model"])]
-    means = [block.query("model == @m")["pauc"].mean() for m in order]
-    stds = [block.query("model == @m")["pauc"].std(ddof=1) if len(block.query("model == @m")) > 1 else 0
-            for m in order]
-    colors = [BLUE, GREY, RED, "#4f8a4f"][:len(order)]
-    ax.bar(order, means, yerr=stds, capsize=3, color=colors, alpha=0.9)
-    ax.set(ylabel="pAUC at 0 dB", ylim=(0.5, max(means) + 0.05))
-    ax.grid(alpha=0.2, axis="y", linewidth=0.6)
-    ax.set_title("Detection quality", fontsize=9)
-    fig.savefig(FIG / "fig8_bars.png", dpi=300, bbox_inches="tight")
-    plt.close(fig)
-
-
-def demo_panel(seed_run="M1_seed11"):
-    scores = RAW / "scores" / f"{seed_run}_p0.csv"
-    if not scores.is_file():
-        return
-    frame = pd.read_csv(scores)
-    normal = frame.query("label == 'normal'").iloc[0]
-    anomaly = frame.query("label == 'anomaly'").sort_values("score").iloc[0]
-    split = pd.read_csv(OUTPUT_ROOT / SETTINGS["split"]["manifest"], keep_default_na=False)
-    fig, axes = plt.subplots(1, 3, figsize=(6.6, 2.2),
-                             gridspec_kw={"width_ratios": [1, 1, 1.2]})
-    for ax, row, title in ((axes[0], normal, "Normal clip"), (axes[1], anomaly, "Anomaly clip")):
-        meta = split.query("clip_id == @row['clip_id']").iloc[0]
-        spec(FAN_ROOT / meta["path"], ax, title)
-        ax.set_title(f"{title}\nscore {row['score']:.3f}", fontsize=8)
-    ax = axes[2]
-    values = frame["score"].to_numpy()
-    ax.hist(values, bins=24, color=BLUE, alpha=0.6, label="all clips")
-    ax.axvline(normal["score"], color=GREY, lw=1.2, label="normal example")
-    ax.axvline(anomaly["score"], color=RED, lw=1.2, label="anomaly example")
-    ax.set(xlabel="clip score", ylabel="clips")
-    ax.legend(frameon=False, fontsize=6)
-    fig.tight_layout()
-    fig.savefig(FIG / "fig7_demo.png", dpi=300)
-    plt.close(fig)
-
-
-
 def poster_curves():
     records = {p.parent.name: json.loads(p.read_text())
                for p in (RAW / "runs").glob("*/run.json")}
@@ -199,10 +156,8 @@ def poster_curves():
 def main():
     problem_figure()
     arch_figure()
-    metrics = RAW / "metrics_all.csv"
-    if metrics.is_file():
-        bars(pd.read_csv(metrics))
-    demo_panel()
+    from poster_charts import main as make_poster_charts
+    make_poster_charts()
     poster_curves()
 
 

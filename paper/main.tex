@@ -50,10 +50,8 @@ optimisation, we compare the 268k-parameter dense baseline \model{M0}, a
 $-5$~dB SNR. At 0~dB, \model{M1} changes pooled partial AUC by \HoneDiffPts{} points
 relative to \model{M0} (95\% CI \HoneCI) and by \HoneCDiff{} points
 relative to a parameter-matched dense control, so H1 is \HoneVerdict. On
-clean audio the compact model is \HoneCleanDiff{} points below \model{M0}
-(95\% CI \HoneCleanLo{} to \HoneCleanHi), and the control is statistically
-indistinguishable from it: at this scale, capacity rather than locality orders
-the models. \model{M2} is \HtwoSizePct{}\% smaller than the FP32 export and
+clean audio the compact model is \HoneCleanAbs{} points below \model{M0}
+(95\% CI \HoneCleanLo{} to \HoneCleanHi), and at 0~dB we found no significant difference between the compact model and the dense control. \model{M2} is \HtwoSizePct{}\% smaller than the FP32 export and
 changes median single-patch CPU latency by \HtwoLatSlow{}\% (a slowdown), with a \HTwoDiff{}-point pAUC shift, so H2 is \HTwoVerdict. We
 report every cost component and conclude that, at 45k parameters, post-training
 quantization buys bytes rather than milliseconds.
@@ -108,7 +106,7 @@ above \model{M0}.
 \begin{itemize}
 \item A controlled head-to-head comparison of a dense and a depthwise-separable
 convolutional autoencoder under identical features, scoring and training
-budget, with a parameter-matched dense control that shows locality is neutral:
+budget, with a parameter-matched dense control of similar performance:
 the control and \model{M1} differ by \HoneCAbs{} points at 0~dB.
 \item A measured INT8 post-training quantization study of the selected
 checkpoint, including FP16 and dynamic-range exports, with file bytes, analytic
@@ -302,7 +300,7 @@ dynamic-range INT8 to ablate compression strength.
 Models use Adam (learning rate $10^{-3}$, $\epsilon=10^{-8}$), batch size 256,
 at most 40 epochs, early stopping on validation reconstruction MSE (patience
 8, best weights restored), and seeds 11, 22 and 33. All runs execute on one
-CPU (Intel i7-10700K, 8 cores/16 threads, 8 intra-op threads, TensorFlow
+CPU (Intel i7-10700K, 8 cores/16 threads, 5 intra-op threads for M0 and M1, 3 for M0c, TensorFlow
 2.22, Keras 3.16, Windows 11); no GPU is used. The epoch budget was set from
 measured epoch cost after the pilot showed that a 100-epoch, five-seed plan
 would not fit the available CPU time. Validation is never used for test-time
@@ -360,12 +358,11 @@ the clean-audio interval lies entirely below zero, so H1 is \HoneVerdict.
 
 \paragraph{Ablation: capacity and compression strength.}
 Table~\ref{tab:capacity} separates capacity from locality. \model{M0c}
-carries the same parameter count as \model{M1} but keeps dense connectivity;
-its pAUC at 0~dB (\MZeroCPZero) differs from \model{M1}'s (\MOnePZero) by
-\HoneCDiff{} points (95\% CI \HoneCLo{} to \HoneCHi), i.e.\ not at all.
-Cutting parameters from 268k to 45k costs about \HoneCleanDiff{} clean points,
-while replacing dense layers with separable convolution buys nothing
-measurable. Capacity, not locality, orders the models.
+carries nearly as many parameters as \model{M1}. At 0~dB the difference
+(\model{M1} minus \model{M0c}) was \HoneCDiff{} pAUC points
+(95\% CI \HoneCLo{} to \HoneCHi). This interval includes zero.
+All four models flagged all 200 clips at the thresholds set on clean validation audio.
+The 100 false alarms explain the 50\% accuracy despite 100\% recall.
 
 Table~\ref{tab:quant} shows the compression axis. Full INT8 is not even the
 smallest export---dynamic-range INT8 is---because a 45k-parameter graph is
@@ -467,9 +464,9 @@ dense connectivity; the six-fold larger dense baseline leads by about
 \HoneCleanAbs{} pAUC points on clean audio and \HonePZeroAbs{} points at
 0~dB; and full INT8 cuts the file by \HtwoSizePct{}\% rather
 than the 60\% targeted while increasing median latency by \HtwoLatSlow{}\%.
-The contribution is the measurement and the explanation: at $10^4$ parameters
-the quantized runtime is dominated by fixed costs, and the accuracy that
-compactness removes cannot be recovered by changing the layer type. Future work
+On this CPU, the smaller file did not reduce inference time. We did not
+isolate the cost of each operation, so the cause of the slowdown remains uncertain.
+Future work
 should add noise-aware training, more machine types, and quantization-aware
 training calibrated on noisy inputs; on-device measurement on a microcontroller
 would test whether the size saving matters where flash is the binding

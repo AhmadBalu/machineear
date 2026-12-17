@@ -84,14 +84,16 @@ def build_cache(*, force: bool = False) -> dict:
     meta = {
         "feature_config_sha": hashlib.sha256(FEATURE_CONFIG.encode()).hexdigest(),
         "split_sha": hashlib.sha256((OUTPUT_ROOT / SETTINGS["split"]["manifest"]).read_bytes()).hexdigest(),
+        "scaler_sha": hashlib.sha256(scaler.read_bytes()).hexdigest(),
         "noise_sha": hashlib.sha256((OUTPUT_ROOT / "mixture_manifest.csv").read_bytes()).hexdigest(),
         "conditions": list(CONDITIONS),
     }
     if meta_path.is_file() and not force:
         if json.loads(meta_path.read_text()) != meta:
-            raise ValueError("Cache metadata changed; pass --force to rebuild")
+            raise ValueError("Cache inputs changed. Re-run 00_prepare_data.py with --force-cache")
     else:
-        meta_path.write_text(json.dumps(meta, indent=2))
+        force = True
+        meta_path.unlink(missing_ok=True)
 
     def cached(stem: str) -> bool:
         return (CACHE_ROOT / f"{stem}.npy").is_file() and (CACHE_ROOT / f"{stem}_index.csv").is_file()
@@ -139,11 +141,17 @@ def build_cache(*, force: bool = False) -> dict:
                          patches))
         report[condition] = len(_write_group(stem, rows))
         print(f"{condition}: {report[condition]} clips", flush=True)
+    if force:
+        temporary = meta_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(meta, indent=2))
+        temporary.replace(meta_path)
     return report
 
 
 def load_condition(condition: str = "native", split: str = "test") -> tuple[np.ndarray, pd.DataFrame]:
     """Return (memmapped patches, aligned index) for a cached split/condition."""
+    if not (CACHE_ROOT / "meta.json").is_file():
+        raise RuntimeError("Run 00_prepare_data.py to finish building the patch cache")
     stem = {"test": FILE_STEM[condition], "train": "train", "validation": "validation"}[split]
     patches = np.load(CACHE_ROOT / f"{stem}.npy", mmap_mode="r")
     index = pd.read_csv(CACHE_ROOT / f"{stem}_index.csv")
