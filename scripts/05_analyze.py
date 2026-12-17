@@ -250,12 +250,12 @@ def main() -> None:
             f"{lat_row.get('median_ms', float('nan')):.4f}" if lat_row else "—",
             f"{lat_row.get('e2e_median_ms', float('nan')):.1f}" if lat_row else "—",
         ])
-    header = ["Model", "Params (k)", "Size (MB)", "pAUC clean", "pAUC 0 dB",
+    header = ["Model", "Params (k)", "Size (MiB)", "pAUC clean", "pAUC 0 dB",
               "AUROC 0 dB", "F1 0 dB", "Acc 0 dB", "Lat. (ms)", "E2E (ms)"]
     pd.DataFrame(rows, columns=header).to_csv(TABLES / "table2_main.csv", index=False)
     table_tex(rows, header,
-              "Quality and cost on the Fan test set. pAUC and AUROC are mean ± sample standard "
-              "deviation over training seeds; latency is the median single-patch CPU invocation.",
+              "Quality and cost on the Fan test set. pAUC, AUROC, F1 and accuracy are mean ± sample standard "
+              "deviation over three training seeds; size is the exported TFLite file (FP32, or INT8 for M2); latency is the median single-patch, single-thread CPU invocation.",
               "tab:main", TABLES / "table2_main.tex", colspec="lccccccccc", wide=True)
 
     # ---- Table 3: quantization strength
@@ -269,7 +269,7 @@ def main() -> None:
         rows.append([label, mean_std(block["pauc"].tolist()),
                      f"{block['bytes'].iloc[0]/2**20:.3f}",
                      f"{lat_row.get('median_ms', float('nan')):.4f}"])
-    header = ["Export", "pAUC at 0 dB", "Size (MB)", "Latency (ms)"]
+    header = ["Export", "pAUC at 0 dB", "Size (MiB)", "Latency (ms)"]
     pd.DataFrame(rows, columns=header).to_csv(TABLES / "table3_quant.csv", index=False)
     table_tex(rows, header,
               "Compression strength on M1 at 0 dB: detection quality and file size of each export "
@@ -334,7 +334,7 @@ def main() -> None:
             for kind, block in (("false_positive", frame.query("label == 'normal'")
                                  .sort_values("score", ascending=False).head(5)),
                                 ("missed_anomaly", frame.query("label == 'anomaly'")
-                                 .sort_values("score", ascending=False).head(5))):
+                                 .sort_values("score", ascending=True).head(5))):
                 for r in block.itertuples():
                     top.append({"seed": seed, "condition": condition, "kind": kind,
                                 "clip_id": r.clip_id, "domain": r.domain,
@@ -374,6 +374,13 @@ def main() -> None:
             if pa.is_file() and pb.is_file():
                 h2["latency_ratio"] = bootstrap_ratio(np.load(pa), np.load(pb))
                 break
+        previous = RAW / "analysis.json"
+        if "latency_ratio" not in h2 and previous.is_file():
+            # Raw per-call timings exist only where 04_benchmark.py ran; keep its stored ratio.
+            stored = json.loads(previous.read_text()).get("h2", {}).get("latency_ratio")
+            if stored:
+                h2["latency_ratio"] = stored
+                print("Latency timings missing; reusing the stored latency ratio.")
 
     h1 = analysis["h1"]["vs_M0_0dB"]
     h2_ok = bool(h2.get("latency_ratio") and h2["latency_ratio"]["ci_high"] <= 0.80
