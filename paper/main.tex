@@ -17,6 +17,9 @@
 \usepackage{url}
 
 \newcommand{\model}[1]{#1}
+% scripts/10_make_submission.py --video-url overrides this with the YouTube/Drive link.
+\newcommand{\MachineEarVideo}{Video: \texttt{\href{https://github.com/AhmadBalu/machineear/tree/main/demo}{github.com/AhmadBalu/machineear/tree/main/demo}}}
+\InputIfFileExists{submission_video.tex}{}{}
 \input{results_macros}
 
 \title{MachineEar: Compact Convolutional Autoencoders and INT8
@@ -28,7 +31,7 @@ Ahmad Hakim (S23108524) · Ahmad Balubaid (S23108476) · Mohammad Fouad (S231086
 Mohammad Altazi (S23108283) · Faisal Alkhalili (S23108482) \\
 Group 3 · CS4085 Deep Learning · Fall 2026 · Effat College of Engineering \\
 Effat University, Jeddah, Saudi Arabia · Supervisor: Dr Naila Marir \\
-\footnotesize Code: \texttt{\href{https://github.com/AhmadBalu/machineear}{github.com/AhmadBalu/machineear}} · Video: \texttt{github.com/AhmadBalu/machineear/tree/main/demo}
+\footnotesize Code: \texttt{\href{https://github.com/AhmadBalu/machineear}{github.com/AhmadBalu/machineear}} \enspace\textbar\enspace \MachineEarVideo
 }
 
 \begin{document}
@@ -246,9 +249,9 @@ frequency axis twice, followed by batch normalisation and ReLU; the result is
 flattened to a 8-unit latent vector, projected back to $5\times32\times16$,
 upsampled twice with nearest-neighbour interpolation and separable
 convolutions, and mapped to one channel by a $1\times1$ convolution. It has
-44{,}962 trainable parameters, 6$\times$ fewer than \model{M0}, but 533k
-MACs per patch, twice \model{M0}, because convolution runs on the full
-frequency resolution. This trade-off is measured, not assumed away.
+44{,}962 trainable parameters, 6$\times$ fewer than \model{M0}, but 507k
+MACs per patch, about twice \model{M0}, because the decoder convolutions run at
+the full 128-bin frequency resolution. This trade-off is measured, not assumed away.
 Figure~\ref{fig:arch} summarises both topologies; \model{M2} shares
 \model{M1}'s graph and differs only in numerical precision.
 
@@ -329,6 +332,8 @@ six-fold parameter budget; \model{M1} reaches \MOneClean{} and the matched
 dense control \MZeroCClean{}. At 0~dB every model falls to about chance
 (\MZeroPZero{}, \MZeroCPZero{}, \MOnePZero{}, \MTwoPZero{}), so the noise
 condition, not the architecture, dominates the comparison.
+Figure~\ref{fig:snr} shows that the collapse is not specific to 0~dB: already
+at +10~dB every model scores between 0.49 and 0.50 pooled pAUC.
 Figure~\ref{fig:curves} shows the validation curves that selected each
 checkpoint.
 
@@ -342,9 +347,9 @@ this condition would therefore have to recover discriminability, not shift a
 threshold.
 
 On the cost side, \model{M1} is six times smaller than \model{M0} in
-parameters but not cheaper to execute: 533k versus 264k MACs per patch, because
-each separable convolution runs at the full frequency resolution before the
-stride reduces it. Measured latency follows the MAC count (Table~\ref{tab:main}
+parameters but not cheaper to execute: 507k versus 264k MACs per patch, because
+the last two decoder convolutions run on 16 channels at the full 128-bin
+frequency resolution, which alone costs 384k MACs. Measured latency follows the MAC count (Table~\ref{tab:main}
 and Figure~\ref{fig:tradeoff}), so a smaller model is not automatically a
 faster one, the point the brief emphasises.
 

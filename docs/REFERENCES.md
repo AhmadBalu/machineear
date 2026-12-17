@@ -24,7 +24,7 @@ source supports the sentence.
 | Claim in paper | Source file |
 |---|---|
 | M0 parameters 267,928; MACs 264,192 | `results/raw/runs/M0_seed11/run.json` |
-| M1 parameters 44,962; MACs 533,120 | `results/raw/runs/M1_seed11/run.json` |
+| M1 parameters 44,962; MACs 507,200 | `results/raw/runs/M1_seed11/run.json` |
 | pAUC/AUROC per model and condition | `results/raw/metrics_all.csv` |
 | Bootstrap intervals and verdicts | `results/raw/analysis.json` |
 | Export bytes | `results/raw/exports/*/sizes.json` |

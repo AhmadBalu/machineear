@@ -21,14 +21,17 @@ in the paper.
 
 ## Results at a glance
 
-Measured on the 200-clip Fan test set; pAUC is pooled partial AUC at max FPR 0.1.
+Measured on the 200-clip Fan test set. pAUC is pooled partial AUC at max FPR 0.1,
+reported as mean ± sample SD over seeds 11, 22 and 33. File sizes are TFLite
+exports in MiB (1,048,576 bytes); latency is the median single-patch,
+single-thread CPU invocation.
 
-| Model | Params | File | pAUC clean | pAUC 0 dB | AUROC 0 dB |
-|---|---|---|---|---|---|
-| M0 dense baseline | 267,928 | 1.020 MB | 0.541 | 0.495 | 0.455 |
-| M0c capacity control | 44,932 | 0.174 MB | 0.525 | 0.496 | 0.450 |
-| M1 conv AE (FP32) | 44,962 | 0.180 MB | 0.522 | 0.492 | 0.459 |
-| M2 INT8 (M1 + PTQ) | 44,962 | 0.121 MB | 0.522 | 0.486 | 0.456 |
+| Model | Params | MACs/patch | File (MiB) | pAUC clean | pAUC 0 dB | ms/patch |
+|---|---:|---:|---:|---:|---:|---:|
+| M0 dense baseline | 267,928 | 264,192 | 1.020 | 0.5405 ± 0.0009 | 0.4951 ± 0.0055 | 0.0213 |
+| M0c capacity control | 44,932 | 44,064 | 0.174 | 0.5247 ± 0.0055 | 0.4961 ± 0.0067 | 0.0075 |
+| M1 conv AE (FP32) | 44,962 | 507,200 | 0.180 | 0.5218 ± 0.0027 | 0.4918 ± 0.0127 | 0.0393 |
+| M2 INT8 (M1 + PTQ) | 44,962 | 507,200 | 0.121 | 0.5223 ± 0.0018 | 0.4863 ± 0.0032 | 0.0528 |
 
 - **H1 (quality): not supported** — M1 − M0 at 0 dB = -0.3 pAUC points (95% CI -1.7 to +1.4).
 - **H2 (cost): not supported** — size ratio 0.67, latency ratio 1.34, pAUC change -0.5 points.
@@ -142,7 +145,16 @@ python scripts/07_make_poster.py
 python scripts/08_make_slides.py
 python scripts/14_stage_paper_assets.py
 (cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main)
+
+# 8. Course ZIP: 1_Report.pdf, 2_Poster.pdf, 3_Participation/ (nothing else)
+python scripts/10_make_submission.py --draft          # review build
+python scripts/10_make_submission.py --video-url https://youtu.be/<id> \
+    --participation path/to/proof.pdf                 # final build
 ```
+
+The final build writes the video URL onto the report title page and refuses to
+run without a YouTube/Google Drive link and participation proof. The poster is
+taken from `poster/poster.pdf`; re-export it after editing `poster/poster.pptx`.
 
 Run from the repository root. Use a fresh checkout to reproduce the experiment
 without replacing local results. The tracked summaries omit Keras checkpoints.
