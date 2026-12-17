@@ -58,7 +58,7 @@ def export(model, calibration: np.ndarray, out_dir: Path) -> dict:
     sizes["checkpoint_fp32_weight_bytes"] = weight_bytes
     sizes["params_trainable"] = int(sum(np.prod(w.shape) for w in model.trainable_weights))
     (out_dir / "sizes.json").write_text(json.dumps(sizes, indent=2))
-    (out_dir / "calibration.npy").write_bytes(np.asarray(calibration, dtype=np.float32).tobytes())
+    np.save(out_dir / "calibration.npy", np.asarray(calibration, dtype=np.float32))
     return sizes
 
 

@@ -169,7 +169,7 @@ def main() -> None:
     bullets(slide, [
         ("M0: ", "dense baseline, 267,928 parameters."),
         ("M0c: ", "dense control, 44,932 parameters (within 0.1% of M1)."),
-        ("M1: ", "separable-conv AE, 44,962 parameters, 533k MACs/patch."),
+        ("M1: ", "separable-conv AE, 44,962 parameters, 507k MACs/patch."),
         ("M2: ", "M1 exported to full-INT8 TFLite; dequantized score."),
     ], y=4.55, w=11.9, size=15)
 

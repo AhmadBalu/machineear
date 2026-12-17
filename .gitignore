@@ -3,6 +3,7 @@ data/
 *.npy
 *.npz
 !splits/*.npz
+!results/raw/latency/*_times.npy
 
 # Trained weights (reproduce with scripts/01_train_all.py); exports are kept
 *.weights.h5
