@@ -1,110 +1,95 @@
-"""Compile the paper, convert deck and poster, and build the submission ZIP."""
+"""Build the course ZIP from the ACL paper, A1 poster and participation proof."""
 
-from __future__ import annotations
-
+import argparse
 import json
+from pathlib import Path
+import re
 import shutil
 import subprocess
-from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-META = json.loads((ROOT / "docs" / "team.json").read_text())
-GROUP = f"Group{META['group']}"
-ZIP_NAME = f"CS4085_Project_{GROUP}_MachineEar.zip"
-DIST = ROOT / "dist"
+META = json.loads((ROOT / "docs/team.json").read_text(encoding="utf-8"))
 
 
-def run(cmd, cwd=None, check=True):
-    print("+", " ".join(str(c) for c in cmd), flush=True)
-    return subprocess.run(cmd, cwd=cwd or ROOT, check=check, text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+def video_link(value: str) -> str:
+    parsed = urlsplit(value)
+    hosts = {"youtu.be", "youtube.com", "www.youtube.com", "drive.google.com"}
+    if parsed.scheme != "https" or parsed.netloc not in hosts or not parsed.path.strip("/"):
+        raise argparse.ArgumentTypeError("Use the direct YouTube or Google Drive video URL")
+    if not re.fullmatch(r"https://[A-Za-z0-9./?&=_\-%]+", value):
+        raise argparse.ArgumentTypeError("Use a plain URL without spaces or tracking fragments")
+    return value
 
 
-def compile_paper() -> Path:
-    paper = ROOT / "paper"
-    run(["python", str(ROOT / "scripts" / "14_stage_paper_assets.py")])
-    run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper, check=False)
-    run(["bibtex", "main"], cwd=paper, check=False)
-    for _ in range(2):
-        run(["pdflatex", "-interaction=nonstopmode", "main.tex"], cwd=paper, check=False)
-    log = (paper / "main.log").read_text(encoding="utf-8", errors="ignore")
-    errors = [line for line in log.splitlines() if line.startswith("!")]
-    pdf = paper / "main.pdf"
-    if not pdf.is_file():
-        raise SystemExit("paper/main.pdf missing")
-    if errors:
-        raise SystemExit("LaTeX errors:\n" + "\n".join(errors[:10]))
-    shutil.copy(pdf, paper / "1_Report.pdf")
-    return paper / "1_Report.pdf"
-
-
-def convert_office(pptx: Path) -> Path:
-    soffice = shutil.which("soffice") or r"C:\Program Files\LibreOffice\program\soffice.exe"
-    run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(pptx.parent), str(pptx)])
-    pdf = pptx.with_suffix(".pdf")
-    if not pdf.is_file():
-        raise SystemExit(f"PDF conversion failed for {pptx}")
-    return pdf
-
-
-def copy_tree(src: Path, dst: Path):
-    for path in src.rglob("*"):
-        if ("__pycache__" in path.parts or path.name.endswith(".weights.h5")
-                or path.name == "calibration.npy"):
-            continue
-        if path.is_file():
-            target = dst / path.relative_to(src)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, target)
+def compile_paper(source: Path) -> Path:
+    pdflatex, bibtex = shutil.which("pdflatex"), shutil.which("bibtex")
+    tectonic = shutil.which("tectonic")
+    if pdflatex and bibtex:
+        tex = [pdflatex, "-halt-on-error", "-interaction=nonstopmode", "main.tex"]
+        for command in (tex, [bibtex, "main"], tex, tex):
+            subprocess.run(command, cwd=source, check=True)
+    elif tectonic:
+        subprocess.run([tectonic, "-X", "compile", "--keep-logs", "main.tex"],
+                       cwd=source, check=True)
+    else:
+        raise SystemExit("Install Tectonic or pdfLaTeX and BibTeX to rebuild the ACL report")
+    log = (source / "main.log").read_text(encoding="utf-8", errors="replace")
+    if "undefined references" in log or "undefined citations" in log:
+        raise SystemExit("The compiled report has unresolved references or citations")
+    return source / "main.pdf"
 
 
 def main() -> None:
-    report = compile_paper()
-    slides_pdf = convert_office(ROOT / "slides" / "slides.pptx")
-    poster_pdf = convert_office(ROOT / "poster" / "poster.pptx")
-    demo = ROOT / "demo" / "machineear_demo.mp4"
-    if not demo.is_file():
-        run(["python", str(ROOT / "scripts" / "09_make_demo.py")])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--poster", type=Path, default=ROOT / "poster/poster.pdf")
+    parser.add_argument("--participation", type=Path, nargs="+", default=[])
+    parser.add_argument("--video-url", type=video_link)
+    parser.add_argument("--draft", action="store_true", help="Build a clearly named review ZIP")
+    args = parser.parse_args()
+    if not args.draft and (not args.video_url or not args.participation):
+        parser.error("Final packaging requires --video-url and --participation. Use --draft for review.")
+    if not args.poster.is_file() or args.poster.suffix.lower() != ".pdf":
+        parser.error("--poster must be an existing A1 poster PDF")
+    for path in args.participation:
+        if path.suffix.lower() not in {".pdf", ".png"} or not path.is_file():
+            parser.error(f"Participation evidence must be an existing PDF or PNG: {path}")
+    if len({path.name.lower() for path in args.participation}) != len(args.participation):
+        parser.error("Participation filenames must be distinct")
 
-    staging = DIST / ZIP_NAME.replace(".zip", "")
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
-    shutil.copy(report, staging / "1_Report.pdf")
-    shutil.copy(slides_pdf, staging / "2_Slides.pdf")
-    shutil.copy(poster_pdf, staging / "3_Poster.pdf")
-    shutil.copy(ROOT / "README.md", staging / "README.md")
-    shutil.copy(ROOT / "docs" / "AI_ASSISTANCE_LOG.md", staging / "AI_ASSISTANCE_LOG.md")
-    (staging / "demo").mkdir(exist_ok=True)
-    shutil.copy(demo, staging / "demo" / demo.name)
-
-    code = staging / "code"
-    for folder in ("src", "scripts", "configs", "splits", "tests", "docs", "results", "paper"):
-        copy_tree(ROOT / folder, code / folder)
-    for name in ("README.md", "requirements.txt", "LICENSE", ".gitignore", "CITATION.cff"):
-        if (ROOT / name).is_file():
-            shutil.copy(ROOT / name, code / name)
-    (code / "poster").mkdir(exist_ok=True)
-    shutil.copy(ROOT / "poster" / "poster.pptx", code / "poster" / "poster.pptx")
-    (code / "slides").mkdir(exist_ok=True)
-    shutil.copy(ROOT / "slides" / "slides.pptx", code / "slides" / "slides.pptx")
-
-    zip_path = DIST / ZIP_NAME
-    if zip_path.exists():
-        zip_path.unlink()
-    with zipfile_zip(zip_path) as zf:
-        for path in sorted(staging.rglob("*")):
-            if path.is_file():
-                zf.write(path, path.relative_to(staging))
-    size = zip_path.stat().st_size / 2**20
-    print(f"Wrote {zip_path} ({size:.1f} MB)")
-    for name in ("1_Report.pdf", "2_Slides.pdf", "3_Poster.pdf"):
-        print(f"  {name}: {(staging/name).stat().st_size/2**20:.1f} MB")
-
-
-def zipfile_zip(path: Path):
-    import zipfile
-    return zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED)
+    dist = ROOT / "dist"
+    dist.mkdir(exist_ok=True)
+    suffix = "_DRAFT" if args.draft else ""
+    target = dist / f"CS4085_Project_Group{META['group']}_MachineEar{suffix}.zip"
+    with TemporaryDirectory(dir=dist) as temporary:
+        stage = Path(temporary)
+        source = stage / "paper"
+        shutil.copytree(ROOT / "paper", source, ignore=shutil.ignore_patterns("*.aux", "*.log", "*.bbl", "*.blg", "*.out"))
+        for path in (ROOT / "results/tables").glob("*.tex"):
+            shutil.copy2(path, source / "tables" / path.name)
+        for path in (ROOT / "results/figures").glob("*.p[dn][fg]"):  # .pdf and .png
+            shutil.copy2(path, source / "figures" / path.name)
+        if args.video_url:
+            url = args.video_url.replace("%", r"\%").replace("&", r"\&")
+            (source / "submission_video.tex").write_text(
+                r"\renewcommand{\MachineEarVideo}{Video: \texttt{\href{" + url + "}{" + url + "}}}\n",
+                encoding="utf-8",
+            )
+        pdf = compile_paper(source)
+        interim_zip = stage / target.name
+        with ZipFile(interim_zip, "w", ZIP_DEFLATED) as archive:
+            archive.write(pdf, "1_Report.pdf")
+            archive.write(args.poster, "2_Poster.pdf")
+            if not args.participation:
+                archive.writestr("3_Participation/", "")
+            for path in args.participation:
+                archive.write(path, f"3_Participation/{path.name}")
+        review_pdf = dist / ("1_Report_DRAFT.pdf" if args.draft else "1_Report.pdf")
+        shutil.copy2(pdf, review_pdf)
+        interim_zip.replace(target)
+    print(f"Wrote {target}")
 
 
 if __name__ == "__main__":

@@ -83,7 +83,7 @@ def macs_per_patch(model: keras.Model) -> int:
             _, h, w, c_in = layer.input.shape
             _, oh, ow, c_out = layer.output.shape
             k = cfg["kernel_size"][0]
-            total += int(h * w * c_in * k * k)              # depthwise
+            total += int(oh * ow * c_in * k * k)            # depthwise, at output stride
             total += int(oh * ow * c_in * c_out)            # pointwise
         elif isinstance(layer, layers.Conv2D) and layer.name != "reconstruction":
             _, h, w, c_in = layer.input.shape

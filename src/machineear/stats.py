@@ -110,4 +110,5 @@ def table_tex(rows: list[list[str]], header: list[str], caption: str, label: str
              " & ".join(header) + r" \\", r"\midrule"]
     lines += [" & ".join(row) + r" \\" for row in rows]
     lines += [r"\bottomrule", r"\end{tabular}}", f"\\end{{{env}}}"]
-    path.write_text("\n".join(lines) + "\n")
+    # CSVs keep the Unicode sign; LaTeX gets a math-mode one that every engine accepts.
+    path.write_text("\n".join(lines).replace("±", r"$\pm$") + "\n", encoding="utf-8")

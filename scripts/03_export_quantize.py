@@ -65,13 +65,12 @@ def main() -> None:
             modes = tuple(m for m in modes if m in args.modes)
         out_dir = args.out / run_dir.name
         sizes = export(model, calibration, out_dir)
-        val_scores = clip_scores(tflite_reconstructor((out_dir / "fp32.tflite").read_bytes()),
-                                 val_patches, val_index)
-        threshold = validation_threshold(val_scores)
         for mode in modes:
             blob = (out_dir / f"{mode}.tflite").read_bytes()
             conditions = FULL_CONDITIONS if mode in ("fp32", "int8") else PARTIAL_CONDITIONS
             reconstruct = tflite_reconstructor(blob)
+            # Each export is deployed alone, so it gets its own validation threshold.
+            threshold = validation_threshold(clip_scores(reconstruct, val_patches, val_index))
             for condition in conditions:
                 patches, index = load_condition(condition, "test")
                 scores = clip_scores(reconstruct, patches, index)

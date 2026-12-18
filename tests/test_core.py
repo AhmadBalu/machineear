@@ -18,6 +18,8 @@ def test_model_shapes_and_budget():
     assert abs(counts["M0c"] - counts["M1"]) / counts["M1"] < 0.05
     # M1 is smaller than M0 but not cheaper in MACs: the paper's central trade-off.
     assert macs_per_patch(m1) > macs_per_patch(m0)
+    # Hand count; strided depthwise layers are counted at their output resolution.
+    assert (macs_per_patch(m0), macs_per_patch(m0c), macs_per_patch(m1)) == (264_192, 44_064, 507_200)
 
 
 def test_clip_score_is_mean_patch_mse():
@@ -68,3 +70,13 @@ def test_pauc_bootstrap_is_deterministic_and_paired():
     second = bootstrap_diff(a, b, n=200)
     assert first == second
     assert first["ci_low"] <= first["diff"] <= first["ci_high"]
+
+
+def test_frozen_scaler_matches_committed_split_bytes():
+    import hashlib
+
+    splits = Path(__file__).resolve().parents[1] / "splits"
+    with np.load(splits / "scaler_provisional_clip.npz", allow_pickle=False) as scaler:
+        expected = scaler["split_sha256"].item()
+    # A line-ending conversion on checkout would silently force a scaler refit.
+    assert hashlib.sha256((splits / "split_provisional_clip.csv").read_bytes()).hexdigest() == expected
