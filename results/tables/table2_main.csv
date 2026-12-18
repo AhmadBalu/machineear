@@ -1,4 +1,4 @@
-Model,Params (k),Size (MB),pAUC clean,pAUC 0 dB,AUROC 0 dB,F1 0 dB,Acc 0 dB,Lat. (ms),E2E (ms)
+Model,Params (k),Size (MiB),pAUC clean,pAUC 0 dB,AUROC 0 dB,F1 0 dB,Acc 0 dB,Lat. (ms),E2E (ms)
 M0 dense baseline,267.9,1.020,0.5405 ± 0.0009,0.4951 ± 0.0055,0.4552 ± 0.0083,0.6667 ± 0.0000,0.5000 ± 0.0000,0.0213,15.1
 M0c capacity control,44.9,0.174,0.5247 ± 0.0055,0.4961 ± 0.0067,0.4505 ± 0.0041,0.6667 ± 0.0000,0.5000 ± 0.0000,0.0075,10.5
 M1 conv AE (FP32),45.0,0.180,0.5218 ± 0.0027,0.4918 ± 0.0127,0.4593 ± 0.0034,0.6667 ± 0.0000,0.5000 ± 0.0000,0.0393,20.2

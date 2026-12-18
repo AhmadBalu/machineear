@@ -28,6 +28,6 @@
     "file": "scaler_provisional_clip.npz"
   },
   "noise": {"seed": 11, "snr_db": [10, 5, 0, -5]},
-  "training": {"optimizer": "Adam", "learning_rate": 0.001, "batch_size": 256, "seeds": [11, 22, 33, 44, 55]},
+  "training": {"optimizer": "Adam", "learning_rate": 0.001, "batch_size": 256, "seeds": [11, 22, 33]},
   "evaluation": {"max_fpr": 0.1, "threshold_percentile": 95}
 }

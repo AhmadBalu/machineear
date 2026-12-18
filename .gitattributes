@@ -1,0 +1,2 @@
+# Byte-exact: the frozen scaler stores the SHA-256 of this CRLF file.
+splits/* -text
