@@ -6,6 +6,8 @@ Can a small model hear a fan fault over factory noise? We compared four autoenco
 
 DCASE 2026 Task 2 · Fan · CS4085 Deep Learning · Group 3 · Effat College of Engineering · Fall 2026
 
+**Repository:** https://github.com/AhmadBalu/machineear
+
 The repository contains the full research pipeline: deterministic data
 preparation, three reconstruction models, four TensorFlow Lite export modes,
 CPU latency benchmarking, paired bootstrap analysis, and every table and figure
