@@ -11,7 +11,8 @@ FPS = 15
 
 
 def main():
-    dest = ROOT / "demo" / "machineear_demo.mp4"
+    dest = ROOT / "dist" / "dashboard_walkthrough.mp4"
+    dest.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as directory:
         tmp = Path(directory)
         with subprocess.Popen(["node", str(ROOT/"demo/walkthrough.cjs"), directory],

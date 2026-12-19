@@ -16,7 +16,7 @@ def main() -> None:
     DST_TABLES.mkdir(parents=True, exist_ok=True)
     DST_FIGS.mkdir(parents=True, exist_ok=True)
     tables = list(SRC_TABLES.glob("*.tex"))
-    figures = [p for p in SRC_FIGS.iterdir() if p.suffix in (".pdf", ".png")]
+    figures = list(SRC_FIGS.glob("*.pdf"))
     for path in tables:
         shutil.copy2(path, DST_TABLES / path.name)
     for path in figures:
