@@ -29,3 +29,4 @@ paper/build*.log
 # Office temp
 ~$*
 dist/
+paper/main.pdf

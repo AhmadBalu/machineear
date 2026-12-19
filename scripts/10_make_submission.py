@@ -69,12 +69,12 @@ def main() -> None:
         shutil.copytree(ROOT / "paper", source, ignore=shutil.ignore_patterns("*.aux", "*.log", "*.bbl", "*.blg", "*.out"))
         for path in (ROOT / "results/tables").glob("*.tex"):
             shutil.copy2(path, source / "tables" / path.name)
-        for path in (ROOT / "results/figures").glob("*.p[dn][fg]"):  # .pdf and .png
+        for path in (ROOT / "results/figures").glob("*.pdf"):
             shutil.copy2(path, source / "figures" / path.name)
         if args.video_url:
             url = args.video_url.replace("%", r"\%").replace("&", r"\&")
             (source / "submission_video.tex").write_text(
-                r"\renewcommand{\MachineEarVideo}{Video: \texttt{\href{" + url + "}{" + url + "}}}\n",
+                r"\renewcommand{\MachineEarVideo}{Video: \texttt{\href{" + url + "}{Watch the demo}}}\n",
                 encoding="utf-8",
             )
         pdf = compile_paper(source)
