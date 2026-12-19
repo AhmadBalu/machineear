@@ -1,11 +1,10 @@
 # MachineEar
 
-Noise-robust acoustic anomaly detection with tiny autoencoders on the DCASE
-2026 Task 2 **Fan** data. Course project for **CS4085 Deep Learning**, Group 3,
-Effat College of Engineering (Fall 2026).
+Can a small model hear a fan fault over factory noise? We compared four autoencoders on 200 held-out fan recordings. At 0 dB, all four scored near chance. INT8 reduced model size by 33% but took 34% longer per patch on our test CPU.
 
-**Repository:** https://github.com/AhmadBalu/machineear  
-**Portfolio / project page:** https://mbakri-1.github.io/machineear/
+**[Watch the 1080p demo (1:44)](https://drive.google.com/file/d/1VQuykp0GYFrMi4U3qxvPyMJvQOIemubm/view?usp=sharing)** · [Try the detector](https://mbakri-1.github.io/machineear/demo/) · [Read the paper](paper/1_Report.pdf) · [View the poster](poster/poster.pdf) · [Slides](slides/slides.pdf)
+
+DCASE 2026 Task 2 · Fan · CS4085 Deep Learning · Group 3 · Effat College of Engineering · Fall 2026
 
 The repository contains the full research pipeline: deterministic data
 preparation, three reconstruction models, four TensorFlow Lite export modes,
@@ -48,15 +47,16 @@ configs/              experiment settings
 results/              raw metrics, tables, figures, TFLite exports
 paper/                ACL-style LaTeX source and compiled PDF
 poster/, slides/      A1 poster and presentation deck
-demo/                 interactive detector walkthrough and checks
+demo/                 final narrated video and dashboard checks
 docs/                 dataset card, decisions log, experiment log, AI log
 tests/                unit tests
 ```
 
 ## Demo and poster
 
+[Project page](https://mbakri-1.github.io/machineear/) ·
 [Try the live detector](https://mbakri-1.github.io/machineear/demo/) ·
-[Watch the 76-second walkthrough](demo/machineear_demo.mp4) ·
+[Download the final demo](demo/machineear_demo.mp4) ·
 [Open the A1 poster](poster/poster.pdf)
 
 The interactive demo runs the seed-11 M1 FP32 or M2 INT8 model locally on
@@ -75,7 +75,7 @@ TensorFlow Lite benchmarks, not browser execution time.
 To regenerate the demo features after data setup, run
 `python scripts/prepare_demo.py` with the original test and supplemental Fan
 folders. It checks the Python inference scores before writing assets.
-To rerender the guided walkthrough from the committed features, install
+To render the separate dashboard walkthrough to `dist/dashboard_walkthrough.mp4` from the committed features, install
 `av` and NumPy in Python and `@napi-rs/canvas@0.1.100` in Node, then run
 `python scripts/09_make_demo.py`. It drives the same dashboard renderer and
 inference code as the interactive page at 15 fps. PyAV 19 and Python 3.12
