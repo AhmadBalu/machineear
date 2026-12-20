@@ -182,13 +182,14 @@ def main() -> None:
     qr_dir = ROOT / "poster"
     qr_dir.mkdir(exist_ok=True)
     targets = {"gh_qr.png": META["github"],
-               "video_qr.png": META["github"].rstrip("/") + "/blob/main/demo/machineear_demo.mp4"}
+               "video_qr.png": META["video"]}
     for filename, url in targets.items():
         img = qrcode.make(url)
         img.save(qr_dir / filename)
     remove(slide, "Text 10", "Text 13", "Shape 9", "Shape 12")
     insert_picture(slide, qr_dir / "gh_qr.png", 18.9, 2.6, 1.6, 1.6)
-    insert_picture(slide, qr_dir / "video_qr.png", 20.7, 2.6, 1.6, 1.6)
+    video_qr = insert_picture(slide, qr_dir / "video_qr.png", 20.7, 2.6, 1.6, 1.6)
+    video_qr.click_action.hyperlink.address = META["video"]
 
     out = ROOT / "poster" / "poster.pptx"
     prs.save(str(out))

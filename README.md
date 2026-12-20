@@ -2,7 +2,7 @@
 
 Can a small model hear a fan fault over factory noise? We compared four autoencoders on 200 held-out fan recordings. At 0 dB, all four scored near chance. INT8 reduced model size by 33% but took 34% longer per patch on our test CPU.
 
-**[Watch the 1080p demo (1:44)](https://drive.google.com/file/d/1VQuykp0GYFrMi4U3qxvPyMJvQOIemubm/view?usp=sharing)** · [Try the detector](https://mbakri-1.github.io/machineear/demo/) · [Read the paper](paper/1_Report.pdf) · [View the poster](poster/poster.pdf) · [Slides](slides/slides.pdf)
+**[Watch the 1080p demo (1:46)](https://drive.google.com/file/d/1O4YK-vjzKSaeJjBrc-p9SzgAfMl8NdZq/view?usp=sharing)** · [Try the detector](https://mbakri-1.github.io/machineear/demo/) · [Read the paper](paper/1_Report.pdf) · [View the poster](poster/poster.pdf) · [Slides](slides/slides.pdf)
 
 DCASE 2026 Task 2 · Fan · CS4085 Deep Learning · Group 3 · Effat College of Engineering · Fall 2026
 
@@ -49,7 +49,7 @@ configs/              experiment settings
 results/              raw metrics, tables, figures, TFLite exports
 paper/                ACL-style LaTeX source and compiled PDF
 poster/, slides/      A1 poster and presentation deck
-demo/                 final narrated video and dashboard checks
+demo/                 video link and dashboard checks
 docs/                 dataset card, decisions log, experiment log, AI log
 tests/                unit tests
 ```
@@ -58,7 +58,7 @@ tests/                unit tests
 
 [Project page](https://mbakri-1.github.io/machineear/) ·
 [Try the live detector](https://mbakri-1.github.io/machineear/demo/) ·
-[Download the final demo](demo/machineear_demo.mp4) ·
+[Watch the final demo on Google Drive](https://drive.google.com/file/d/1O4YK-vjzKSaeJjBrc-p9SzgAfMl8NdZq/view?usp=sharing) ·
 [Open the A1 poster](poster/poster.pdf)
 
 The interactive demo runs the seed-11 M1 FP32 or M2 INT8 model locally on
@@ -150,7 +150,7 @@ python scripts/14_stage_paper_assets.py
 
 # 8. Course ZIP: 1_Report.pdf, 2_Poster.pdf, 3_Participation/ (nothing else)
 python scripts/10_make_submission.py --draft          # review build
-python scripts/10_make_submission.py --video-url https://youtu.be/<id> \
+python scripts/10_make_submission.py --video-url "https://drive.google.com/file/d/1O4YK-vjzKSaeJjBrc-p9SzgAfMl8NdZq/view?usp=sharing" \
     --participation path/to/proof.pdf                 # final build
 ```
 
