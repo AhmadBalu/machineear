@@ -264,7 +264,13 @@ def main() -> None:
     r.font.size = Pt(44); r.font.bold = True; r.font.color.rgb = WHITE
     s = slide.shapes.add_textbox(Inches(1.2), Inches(4.0), Inches(11), Inches(1.4))
     rr = s.text_frame.paragraphs[0].add_run()
-    rr.text = f"{META['github']}\nDemo: {META['video']}"
+    rr.text = META["github"]
+    rr.hyperlink.address = META["github"]
+    demo = s.text_frame.add_paragraph().add_run()
+    demo.text = "Watch the MachineEar demo (1:46)"
+    demo.hyperlink.address = META["video"]
+    demo.font.size = Pt(16)
+    demo.font.color.rgb = RGBColor(0xCC, 0xD6, 0xE0)
     rr.font.size = Pt(16); rr.font.color.rgb = RGBColor(0xCC, 0xD6, 0xE0)
 
     out = ROOT / "slides" / "slides.pptx"
